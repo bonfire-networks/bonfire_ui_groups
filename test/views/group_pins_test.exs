@@ -52,6 +52,12 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
   defp as_moderator(ctx), do: conn(user: ctx.moderator, account: ctx.moderator_account)
   defp as_member(ctx), do: conn(user: ctx.member, account: ctx.member_account)
 
+  defp pin_another!(ctx) do
+    another = Simulate.fake_post_in_group!(ctx.member, ctx.group, "<p>Pinned as well</p>")
+    {:ok, _} = Pins.pin(ctx.moderator, another, id(ctx.group))
+    another
+  end
+
   # group and topic feed cards have no menu (`DiscussionPreviewActionsLive`), so pinning is offered on the post's own page, beside "Remove from group", for the group or topic the post was published in
   defp open_post_menu(session, post, text) do
     session
@@ -161,21 +167,37 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
       |> assert_has("[data-role=pinned_card] [data-role=thread_participants]")
     end
 
-    test "one pin shows no dots, two show one dot each", ctx do
+    test "a group's pins stay a carousel when the instance Spotlight is set to one under the other",
+         ctx do
+      Process.put(
+        [:bonfire_ui_reactions, Bonfire.UI.Reactions.PinnedCarouselLive, :layout],
+        "stacked"
+      )
+
+      {:ok, _} = Pins.pin(ctx.moderator, ctx.post, id(ctx.group))
+      pin_another!(ctx)
+
+      as_member(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has("#group_pinned_carousel [data-carousel-card]", count: 2)
+      |> refute_has("#group_pinned_carousel [data-id=pinned_stacked]")
+    end
+
+    test "one pin shows no dots; two show a dot each and the arrows", ctx do
       {:ok, _} = Pins.pin(ctx.moderator, ctx.post, id(ctx.group))
 
       as_member(ctx)
       |> visit(group_path(ctx.group))
       |> refute_has("#group_pinned_carousel [data-role=carousel_dots]")
 
-      another = Simulate.fake_post_in_group!(ctx.member, ctx.group, "<p>Also worth pinning</p>")
-      {:ok, _} = Pins.pin(ctx.moderator, another, id(ctx.group))
+      pin_another!(ctx)
 
       as_member(ctx)
       |> visit(group_path(ctx.group))
       |> assert_has("#group_pinned_carousel [data-role=carousel_dots] [data-role=carousel_dot]",
         count: 2
       )
+      |> assert_has("#group_pinned_carousel button[data-carousel-scroll=next]")
     end
 
     test "a moderator can unpin from the card, a member gets no such action", ctx do

@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
   @moduledoc """
-  Rows of groups, showcasing this instance's own groups that guests can see on the guest homepage board (federated groups are left out). Lists them via the same boundary-checked query as the groups directory, and renders nothing when there are none.
+  This instance's own groups that guests can see (federated ones left out), as rows or, with its layout setting, a carousel of Explore cards. Uses the groups directory's boundary-checked query; renders nothing when there are none.
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
@@ -11,8 +11,12 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
     id: :groups,
     width: :wide,
     props: [id: "guest_groups_widget", title: l("Groups", [], nil, :bonfire_ui_common)],
+    settings: Bonfire.UI.Common.WidgetLayoutLive,
     skeleton: :cards
   )
+
+  @doc "The layout the viewer chose: `\"carousel\"`, else `\"stacked\"` (rows)."
+  def layout(context), do: Bonfire.UI.Common.WidgetLayoutLive.layout(__MODULE__, context, "stacked")
 
   prop title, :string, default: nil
   prop subtitle, :string, default: nil
