@@ -70,6 +70,20 @@ defmodule Bonfire.UI.Groups.DashboardMyGroupsFeedTest do
     |> assert_has("[data-widget-id=feed] #feed-tab-my_groups[aria-current=page]")
   end
 
+  # as the community flavour sets it
+  test "with no feed chosen, the dashboard's feed is the flavour's default, eg. My groups", %{
+    account: account,
+    me: me
+  } do
+    Process.put([:bonfire_ui_social, Bonfire.UI.Social.WidgetFeedLive, :feed], :my_groups)
+
+    conn(user: me, account: account)
+    |> visit("/dashboard")
+    |> wait_async()
+    |> assert_has("[data-widget-id=feed] #feed-tab-my_groups[aria-current=page]")
+    |> assert_has("[data-widget-id=feed] article", text: "A post in my dashboard group")
+  end
+
   test "the My groups tab stays when another tab is open", %{account: account, me: me} do
     me = default_my_groups(me)
 
@@ -84,6 +98,12 @@ defmodule Bonfire.UI.Groups.DashboardMyGroupsFeedTest do
     account: account,
     me: me
   } do
+    # another feed chosen first: with none, the widget shows the first of the viewer's feeds, which in some flavours is My groups
+    {:ok, %{__context__: %{current_user: me}}} =
+      Bonfire.Common.Settings.put([Bonfire.UI.Social.WidgetFeedLive, :feed], :local,
+        current_user: me
+      )
+
     conn(user: me, account: account)
     |> visit("/dashboard")
     |> wait_async()
