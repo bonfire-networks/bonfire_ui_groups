@@ -36,7 +36,7 @@
                   {#if slug == @preset && @layer2_touched}
                     <span
                       data-role="preset_modified"
-                      class="inline-flex items-center px-1.5 rounded-full bg-base-content/10 text-[11px] font-medium text-muted"
+                      class="inline-flex items-center px-1.5 rounded-full bg-fill-strong text-[11px] font-medium text-muted"
                     >
                       {l("Modified")}
                     </span>
@@ -178,7 +178,7 @@
       phx-click="toggle_advanced"
       phx-target={@myself}
       aria-expanded={if @advanced_open, do: "true", else: "false"}
-      class="flex items-center gap-2 w-full py-1 rounded-md text-left text-sm text-muted hover:text-base-content transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      class="flex items-center gap-2 w-full py-1 rounded-box text-left text-sm text-muted hover:text-base-content transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       <#Icon
         iconify="ph:caret-right-bold"

@@ -28,7 +28,7 @@
         phx-update="ignore"
         placeholder={l("Group name")}
         onkeydown="if(event.key==='Enter'){event.preventDefault();const d=document.getElementById('new_group_summary');if(d && !d.closest('.hidden'))d.focus();}"
-        class="peer block w-full bg-transparent border-0 outline-none focus:outline-none px-3.5 pt-3.5 pb-1 text-lg font-semibold tracking-tight text-base-content placeholder:text-base-content/35"
+        class="peer block w-full bg-transparent border-0 outline-none focus:outline-none px-3.5 pt-3.5 pb-1 text-lg font-bold tracking-tight text-base-content placeholder:text-base-content/35"
       />
       {!-- only once the field is left with too few characters, never on an empty untouched field --}
       <span class="hidden peer-[:invalid:not(:placeholder-shown):not(:focus)]:block px-3.5 text-xs text-error">
@@ -43,7 +43,7 @@
           maxlength="500"
           phx-update="ignore"
           aria-label={l("What is this group about?")}
-          class="block w-full bg-transparent border-0 outline-none focus:outline-none resize-none px-3.5 pt-1 pb-3.5 text-sm leading-relaxed text-base-content/80 placeholder:text-base-content/35"
+          class="block w-full bg-transparent border-0 outline-none focus:outline-none resize-none px-3.5 pt-1 pb-3.5 text-sm leading-relaxed text-base-content placeholder:text-base-content/35"
           placeholder={l("What is this group about?")}
         />
       </div>

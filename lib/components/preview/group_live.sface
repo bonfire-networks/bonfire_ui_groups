@@ -22,7 +22,7 @@
       <LinkLive
         opts={[id: "group-preview-link-#{id(@object)}", title: handle(@object)]}
         to={@permalink}
-        class="block truncate text-[0.9375rem] font-semibold leading-5 text-base-content after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+        class="block truncate text-[0.9375rem] font-bold leading-5 text-base-content after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
       >{name(@object)}</LinkLive>
 
       <div class="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-5 text-subtle">

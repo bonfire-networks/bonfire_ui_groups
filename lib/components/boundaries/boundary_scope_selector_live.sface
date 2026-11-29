@@ -36,7 +36,7 @@
           title={e(scope_meta, :description, nil)}
           class={
             "flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap text-[13px] transition-colors duration-150 cursor-pointer",
-            "bg-base-content/10 text-base-content font-medium shadow-sm": is_selected,
+            "bg-fill-strong text-base-content font-medium shadow-sm": is_selected,
             "text-muted hover:text-base-content": !is_selected
           }
         >
@@ -92,7 +92,7 @@
               title={e(role_meta, :description, nil) || e(opt, :description, nil)}
               class={
                 "flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap text-[13px] transition-colors duration-150 cursor-pointer",
-                "bg-base-content/10 text-base-content font-medium shadow-sm": is_selected_access,
+                "bg-fill-strong text-base-content font-medium shadow-sm": is_selected_access,
                 "text-muted hover:text-base-content": !is_selected_access
               }
             >

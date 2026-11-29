@@ -11,7 +11,7 @@
   <div
     data-role="group-hero-details"
     inert={@variant == "member" or @preview}
-    class="grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] group-data-compact/hero:grid-rows-[0fr] group-data-compact/hero:opacity-0 motion-reduce:transition-opacity"
+    class="grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-out-expo group-data-compact/hero:grid-rows-[0fr] group-data-compact/hero:opacity-0 motion-reduce:transition-opacity"
   >
     <div class="min-h-0 overflow-hidden">
       {!-- 3:1, the ratio `Bonfire.Files.BannerUploader` stores; `refetch_key` refetches a remote group whose banner 404s --}

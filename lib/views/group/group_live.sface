@@ -163,7 +163,7 @@
             ]}
             wrapper_class="w-full relative bg-transparent px-(--stream-content-padding)"
             title_class="pb-2.5"
-            heading_class="text-[13px] font-medium text-base-content/58"
+            heading_class="text-[13px] font-medium text-subtle"
             hide_empty
           />
         </:header>

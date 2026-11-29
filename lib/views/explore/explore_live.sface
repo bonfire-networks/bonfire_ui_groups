@@ -73,7 +73,7 @@
                       />
                       <span
                         :if={Bonfire.Classify.Categories.sensitive?(category)}
-                        class="absolute inset-0 backdrop-blur-sm bg-black/50 z-40 rounded-md"
+                        class="absolute inset-0 backdrop-blur-sm bg-black/50 z-40 rounded-box"
                       />
                     </span>
                 {/case}

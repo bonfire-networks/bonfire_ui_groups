@@ -30,7 +30,7 @@
               title={opt[:description]}
               class={
                 "flex-1 min-w-fit inline-flex items-center justify-center gap-1.5 h-8 px-3 whitespace-nowrap text-[13px] transition-colors duration-150 cursor-pointer",
-                "bg-base-content/10 text-base-content font-medium shadow-sm": @selected == slug,
+                "bg-fill-strong text-base-content font-medium shadow-sm": @selected == slug,
                 "text-muted hover:text-base-content": @selected != slug
               }
             >
