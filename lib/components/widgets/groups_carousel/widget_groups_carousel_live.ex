@@ -16,7 +16,8 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
   )
 
   @doc "The layout the viewer chose: `\"carousel\"`, else `\"stacked\"` (rows)."
-  def layout(context), do: Bonfire.UI.Common.WidgetLayoutLive.layout(__MODULE__, context, "stacked")
+  def layout(context),
+    do: Bonfire.UI.Common.WidgetLayoutLive.layout(__MODULE__, context, "stacked")
 
   prop title, :string, default: nil
   prop subtitle, :string, default: nil

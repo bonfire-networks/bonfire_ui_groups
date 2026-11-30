@@ -1,47 +1,47 @@
 <div data-id="groups_carousel_widget">
   {#case layout(@__context__)}
     {#match layout}
-  <Bonfire.UI.Common.WidgetBlockLive
-    :if={@groups != []}
-    widget_title={@title}
-    widget_subtitle={@subtitle}
-    view_all_to="/groups"
-    view_all_label={l("Browse all groups")}
-  >
-    <:action>
-      <Bonfire.UI.Common.CarouselArrowsLive
-        :if={layout == "carousel"}
-        track={"#{@id}-track"}
-        count={length(@groups)}
-      />
-    </:action>
+      <Bonfire.UI.Common.WidgetBlockLive
+        :if={@groups != []}
+        widget_title={@title}
+        widget_subtitle={@subtitle}
+        view_all_to="/groups"
+        view_all_label={l("Browse all groups")}
+      >
+        <:action>
+          <Bonfire.UI.Common.CarouselArrowsLive
+            :if={layout == "carousel"}
+            track={"#{@id}-track"}
+            count={length(@groups)}
+          />
+        </:action>
 
-    {#if layout == "carousel"}
-      {!-- the Explore card reads the same batched previews as the row --}
-      <Bonfire.UI.Common.CarouselLive id={"#{@id}-track"} items={@groups}>
-        <:card :let={item: {group, _topics}}>
-          <StatelessComponent
-            module={maybe_component(Bonfire.UI.Groups.Preview.GroupLive, @__context__)}
-            object={group}
-            preview={Map.get(@previews, id(group), %{})}
-            permalink={path(group)}
-            showing_within={:discovery}
-          />
-        </:card>
-      </Bonfire.UI.Common.CarouselLive>
-    {#else}
-      <div class="widget-rows" data-role="widget-body" data-id="groups-widget-rows">
-        {#for {group, _topics} <- @groups}
-          <StatelessComponent
-            module={maybe_component(Bonfire.UI.Groups.Preview.GroupLive, @__context__)}
-            object={group}
-            preview={Map.get(@previews, id(group), %{})}
-            permalink={path(group)}
-            showing_within={:widget_row}
-          />
-        {/for}
-      </div>
-    {/if}
-  </Bonfire.UI.Common.WidgetBlockLive>
+        {#if layout == "carousel"}
+          {!-- the Explore card reads the same batched previews as the row --}
+          <Bonfire.UI.Common.CarouselLive id={"#{@id}-track"} items={@groups}>
+            <:card :let={item: {group, _topics}}>
+              <StatelessComponent
+                module={maybe_component(Bonfire.UI.Groups.Preview.GroupLive, @__context__)}
+                object={group}
+                preview={Map.get(@previews, id(group), %{})}
+                permalink={path(group)}
+                showing_within={:discovery}
+              />
+            </:card>
+          </Bonfire.UI.Common.CarouselLive>
+        {#else}
+          <div class="widget-rows" data-role="widget-body" data-id="groups-widget-rows">
+            {#for {group, _topics} <- @groups}
+              <StatelessComponent
+                module={maybe_component(Bonfire.UI.Groups.Preview.GroupLive, @__context__)}
+                object={group}
+                preview={Map.get(@previews, id(group), %{})}
+                permalink={path(group)}
+                showing_within={:widget_row}
+              />
+            {/for}
+          </div>
+        {/if}
+      </Bonfire.UI.Common.WidgetBlockLive>
   {/case}
 </div>
