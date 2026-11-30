@@ -17,8 +17,8 @@
       title={l("Keep in sidebar")}
       aria-label={l("Keep %{group} in the sidebar", group: @group_name)}
       class={[
-        "absolute top-0 z-10 flex size-10 items-center justify-center rounded-selector cursor-pointer hover:bg-fill-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary right-10",
-        "[@media(hover:none)]:right-20": @topics != []
+        "absolute top-0 z-10 flex size-10 lg:size-9 items-center justify-center rounded-selector cursor-pointer hover:bg-fill-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary right-10 lg:right-9",
+        "[@media(hover:none)]:right-20 lg:[@media(hover:none)]:right-18": @topics != []
       ]}
     >
       <#Icon iconify="ph:push-pin" class="size-4 text-muted" />
@@ -28,10 +28,10 @@
       to={@group_path}
       opts={[id: @row_id <> "-link", title: @group_name, "aria-current": if(@active?, do: "page", else: nil)]}
       class={[
-        "nav-row !pr-10 hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+        "nav-row !pr-10 lg:!pr-9 hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
         "[@media(pointer:coarse)]:!pr-12": @topics == [],
-        "[@media(hover:none)]:!pr-20": @topics != [],
-        "!pr-20": @unpinned
+        "[@media(hover:none)]:!pr-20 lg:[@media(hover:none)]:!pr-18": @topics != [],
+        "!pr-20 lg:!pr-18": @unpinned
       ]}
     >
       {!-- with topics, the avatar makes way for the expand caret on hover/focus (the caret sits on top of it); screens that can't hover keep the avatar and show the caret next to the menu --}
@@ -83,9 +83,9 @@
     >
       <summary
         aria-label={l("Topics in %{group}", group: @group_name)}
-        class="absolute left-3 top-0 z-10 flex !p-0 !min-h-0 !size-10 opacity-0 [@media(hover:none)]:left-auto [@media(hover:none)]:right-10 [@media(hover:none)]:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100 items-center justify-center rounded-selector cursor-pointer list-none after:!content-none [&::-webkit-details-marker]:hidden group/caret !bg-transparent focus-visible:outline-none"
+        class="absolute left-1 lg:left-3.5 top-0 z-10 flex !p-0 !min-h-0 !size-10 lg:!size-9 opacity-0 [@media(hover:none)]:left-auto [@media(hover:none)]:right-10 lg:[@media(hover:none)]:right-9 [@media(hover:none)]:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100 items-center justify-center rounded-selector cursor-pointer list-none after:!content-none [&::-webkit-details-marker]:hidden group/caret !bg-transparent focus-visible:outline-none"
       >
-        {!-- the summary is a 40px hit area; only the visible chip matches the 32px avatar it replaces --}
+        {!-- the hit area fills the row; the chip matches the 32px avatar --}
         <span class="flex size-8 items-center justify-center rounded-[5px] bg-fill [@media(pointer:coarse)]:bg-transparent group-hover/caret:bg-fill-strong group-focus-visible/caret:outline group-focus-visible/caret:outline-2 group-focus-visible/caret:outline-primary">
           <#Icon
             iconify="carbon:chevron-down"
@@ -137,7 +137,7 @@
       position="bottom-start"
       strategy="fixed"
       wrapper_class="!absolute right-0 top-0"
-      trigger_class="flex !size-10 items-center justify-center rounded-selector cursor-pointer hover:bg-fill-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+      trigger_class="flex !size-10 lg:!size-9 items-center justify-center rounded-selector cursor-pointer hover:bg-fill-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
       label={l("Options for %{group}", group: @group_name)}
       trigger_opts={@trigger_opts}
     >

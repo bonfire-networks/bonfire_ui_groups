@@ -3,9 +3,9 @@
 
   <div
     data-role="sidebar-groups"
-    class="relative w-full min-w-0 overflow-hidden mt-3 px-0 nav-gutter"
+    class="relative w-full min-w-0 overflow-hidden mt-2 px-0 nav-gutter"
   >
-    <div class="flex items-center justify-between min-h-10 pl-4">
+    <div class="flex items-center justify-between min-h-10 lg:min-h-9 pl-4">
       {!-- the label is the link to all groups; the chevron says so without a second icon competing with "+" --}
       <LinkLive
         to="/groups"
