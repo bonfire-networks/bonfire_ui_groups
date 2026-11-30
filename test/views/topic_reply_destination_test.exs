@@ -147,7 +147,7 @@ defmodule Bonfire.UI.Groups.TopicReplyDestinationTest do
         assert has_element?(composer, "#confirm_standalone_post", "Remove reply")
 
         composer
-        |> element("#persistent_modal .modal-action > div[phx-click=close]")
+        |> element("#persistent_modal .modal-action > div[phx-click]")
         |> render_click()
 
         assert has_element?(composer, "#composer_reply_actions")
