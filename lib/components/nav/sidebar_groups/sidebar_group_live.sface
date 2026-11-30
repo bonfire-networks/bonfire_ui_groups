@@ -31,8 +31,7 @@
         "nav-row !pr-10 hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
         "[@media(pointer:coarse)]:!pr-12": @topics == [],
         "[@media(hover:none)]:!pr-20": @topics != [],
-        "!pr-20": @unpinned,
-        "bg-fill-strong": @active?
+        "!pr-20": @unpinned
       ]}
     >
       {!-- with topics, the avatar makes way for the expand caret on hover/focus (the caret sits on top of it); screens that can't hover keep the avatar and show the caret next to the menu --}
@@ -109,7 +108,7 @@
             ]}
             class={[
               "sidebar-child-link",
-              "bg-fill-strong text-base-content": topic.active?,
+              "font-bold text-base-content": topic.active?,
               "text-muted": not topic.active?
             ]}
           >
