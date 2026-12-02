@@ -452,6 +452,84 @@ defmodule Bonfire.UI.Groups.SidebarGroupTest do
     end
   end
 
+  describe "a post announced by a group" do
+    setup do
+      Process.put(:federating, false)
+      me = fake_user!()
+      other = fake_user!()
+
+      new_group = fn name ->
+        Bonfire.Classify.Simulate.fake_group!(other, %{
+          name: name,
+          membership: "open",
+          visibility: "global",
+          participation: "anyone",
+          default_content_visibility: "public"
+        })
+      end
+
+      a = new_group.("Alpha club")
+      b = new_group.("Beta club")
+
+      %{me: me, other: other, a: a, b: b}
+    end
+
+    defp sidebar_socket(me, groups) do
+      %Phoenix.LiveView.Socket{
+        assigns: %{
+          __changed__: %{},
+          current_user: me,
+          categories: Enum.map(groups, &{&1, []}),
+          new_activity_ids: MapSet.new(),
+          unpinned_ids: MapSet.new(),
+          seen_post_ids: MapSet.new()
+        }
+      }
+    end
+
+    defp announce(socket, post, group) do
+      {:ok, socket} =
+        Bonfire.UI.Groups.SidebarGroupsLive.update(
+          %{new_activity: %{post_id: post.id, subject_id: group.id, creator_id: nil}},
+          socket
+        )
+
+      socket
+    end
+
+    test "moves its group up for a post the user can see", %{me: me, other: other, a: a, b: b} do
+      post = Bonfire.Classify.Simulate.fake_post_in_group!(other, b, "<p>Visible</p>")
+
+      socket = announce(sidebar_socket(me, [a, b]), post, b)
+
+      assert Enum.map(socket.assigns.categories, fn {g, _} -> g.id end) == [b.id, a.id]
+      assert MapSet.member?(socket.assigns.new_activity_ids, b.id)
+    end
+
+    test "leaves its group in place for a post the user cannot see", %{
+      me: me,
+      other: other,
+      a: a,
+      b: b
+    } do
+      # a "mentions"-boundary post with no @mention is visible to its author only
+      {:ok, post} =
+        Bonfire.Posts.publish(
+          current_user: other,
+          post_attrs: %{post_content: %{html_body: "<p>Private</p>"}},
+          boundary: "mentions"
+        )
+
+      refute Bonfire.Common.Needles.exists?([id: post.id], current_user: me),
+             "control: the user cannot see the post"
+
+      socket = announce(sidebar_socket(me, [a, b]), post, b)
+
+      assert Enum.map(socket.assigns.categories, fn {g, _} -> g.id end) == [a.id, b.id]
+      refute MapSet.member?(socket.assigns.new_activity_ids, b.id)
+    end
+  end
+
   describe "one post, announced by its group and by its topic" do
     setup do
       Process.put(:federating, false)
