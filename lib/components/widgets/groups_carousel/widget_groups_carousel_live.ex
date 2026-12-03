@@ -36,15 +36,6 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
 
   defp list_groups(nil), do: list_guest_groups()
 
-  @doc "The local groups guests can see, with card previews, cached for all guests. Pass the standard `:cache` opt (`cache: :reset`) to bust it."
-  def list_guest_groups(opts \\ []) do
-    Cache.maybe_apply_cached(
-      &Bonfire.UI.Groups.ExploreLive.list_groups_with_previews/2,
-      [nil, [limit: @limit, topics: false, local: true, faces: true]],
-      Keyword.put_new(opts, :expire, @guest_cache_ttl)
-    )
-  end
-
   defp list_groups(current_user),
     do:
       Bonfire.UI.Groups.ExploreLive.list_groups_with_previews(current_user,
@@ -53,4 +44,13 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
         local: true,
         faces: true
       )
+
+  @doc "The local groups guests can see, with card previews, cached for all guests. Pass the standard `:cache` opt (`cache: :reset`) to bust it."
+  def list_guest_groups(opts \\ []) do
+    Cache.maybe_apply_cached(
+      &Bonfire.UI.Groups.ExploreLive.list_groups_with_previews/2,
+      [nil, [limit: @limit, topics: false, local: true, faces: true]],
+      Keyword.put_new(opts, :expire, @guest_cache_ttl)
+    )
+  end
 end

@@ -465,20 +465,20 @@ defmodule Bonfire.UI.Groups.LiveHandler do
   defp remove_member_error({:error, :last_moderator}),
     do: l("A group needs at least one moderator. Make someone else a moderator first.")
 
-  defp remove_moderator_error({:error, :last_moderator}),
-    do: l("A group needs at least one moderator. Make someone else a moderator first.")
-
-  defp remove_moderator_error(error) do
-    error(error)
-    l("Could not remove moderator")
-  end
-
   defp remove_member_error({:error, :hosted_elsewhere}),
     do: l("This group is run on another instance, so its members are managed there.")
 
   defp remove_member_error(error) do
     error(error)
     l("Could not remove them from the group")
+  end
+
+  defp remove_moderator_error({:error, :last_moderator}),
+    do: l("A group needs at least one moderator. Make someone else a moderator first.")
+
+  defp remove_moderator_error(error) do
+    error(error)
+    l("Could not remove moderator")
   end
 
   # joining pins and leaving unpins

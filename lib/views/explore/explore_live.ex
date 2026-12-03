@@ -264,40 +264,6 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     )
   end
 
-  # The origin menu chooses groups by where they are hosted, as in the directory, so it goes into the groups' scope rather than the feed's own `origin` filter (where each activity came from). A new origin is a new component id, so the feed reloads.
-  # `/groups/feed` filters by the outboxes of the joined groups and their topics, loaded the first time it shows for an origin and held for its later pages, with `in_groups: [:feed_ids]` in place of the preset's `:joined` subquery. Those are runtime filters, worked out for this reader: the feed's own filters keep the reader's choice, `:joined` with the origin, which is what a saved feed keeps. With no outboxes there are no runtime filters, and `:joined` shows nothing, as empty `feed_ids` would be dropped and leave the feed unscoped
-  # Returns `{socket, feed_filters, runtime_filters}`
-  defp groups_feed_filters(socket, :feed, origin) do
-    held = socket.assigns[:joined_outbox_ids] || %{}
-
-    outbox_ids =
-      Map.get_lazy(held, origin, fn ->
-        Bonfire.Common.Repo.all(
-          Categories.group_outbox_ids_query({:joined, current_user(socket)}, origin_atom(origin))
-        )
-      end)
-
-    socket = assign(socket, joined_outbox_ids: Map.put(held, origin, outbox_ids))
-    feed_filters = %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}
-
-    # case outbox_ids do
-    #   [] -> {socket, %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}}
-    #   ids -> {socket, %{in_groups: [:feed_ids], feed_ids: ids}}
-    # end
-    # replaced: the held outboxes go in the runtime filters, so saving the feed can't keep them
-    case outbox_ids do
-      [] -> {socket, feed_filters, nil}
-      ids -> {socket, feed_filters, %{in_groups: [:feed_ids], feed_ids: ids}}
-    end
-  end
-
-  defp groups_feed_filters(socket, _feed_all, origin) do
-    case origin_atom(origin) do
-      nil -> {socket, %{}, nil}
-      origin -> {socket, %{in_groups: [:all, origin]}, nil}
-    end
-  end
-
   defp load_group_view(socket, view, origin, page_after) do
     user = current_user(socket)
     joined = socket.assigns.joined_group_ids
@@ -338,6 +304,40 @@ defmodule Bonfire.UI.Groups.ExploreLive do
       group_previews: previews,
       page_info: page_info
     )
+  end
+
+  # The origin menu chooses groups by where they are hosted, as in the directory, so it goes into the groups' scope rather than the feed's own `origin` filter (where each activity came from). A new origin is a new component id, so the feed reloads.
+  # `/groups/feed` filters by the outboxes of the joined groups and their topics, loaded the first time it shows for an origin and held for its later pages, with `in_groups: [:feed_ids]` in place of the preset's `:joined` subquery. Those are runtime filters, worked out for this reader: the feed's own filters keep the reader's choice, `:joined` with the origin, which is what a saved feed keeps. With no outboxes there are no runtime filters, and `:joined` shows nothing, as empty `feed_ids` would be dropped and leave the feed unscoped
+  # Returns `{socket, feed_filters, runtime_filters}`
+  defp groups_feed_filters(socket, :feed, origin) do
+    held = socket.assigns[:joined_outbox_ids] || %{}
+
+    outbox_ids =
+      Map.get_lazy(held, origin, fn ->
+        Bonfire.Common.Repo.all(
+          Categories.group_outbox_ids_query({:joined, current_user(socket)}, origin_atom(origin))
+        )
+      end)
+
+    socket = assign(socket, joined_outbox_ids: Map.put(held, origin, outbox_ids))
+    feed_filters = %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}
+
+    # case outbox_ids do
+    #   [] -> {socket, %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}}
+    #   ids -> {socket, %{in_groups: [:feed_ids], feed_ids: ids}}
+    # end
+    # replaced: the held outboxes go in the runtime filters, so saving the feed can't keep them
+    case outbox_ids do
+      [] -> {socket, feed_filters, nil}
+      ids -> {socket, feed_filters, %{in_groups: [:feed_ids], feed_ids: ids}}
+    end
+  end
+
+  defp groups_feed_filters(socket, _feed_all, origin) do
+    case origin_atom(origin) do
+      nil -> {socket, %{}, nil}
+      origin -> {socket, %{in_groups: [:all, origin]}, nil}
+    end
   end
 
   def handle_event("unarchive", %{"id" => id}, socket) do
