@@ -232,7 +232,10 @@ defmodule Bonfire.UI.Groups.LiveHandler do
   def handle_event("leave_group", %{"id" => id} = params, socket) do
     with current_user <- current_user_required!(socket),
          {:ok, _} <- Categories.leave_group(current_user, id) do
-      following? = Bonfire.Social.Graph.Follows.following?(current_user, id)
+      following? =
+        maybe_apply(Bonfire.Social.Graph.Follows, :following?, [current_user, id],
+          fallback_return: false
+        )
 
       after_membership_change(socket, id, e(params, "component", nil),
         my_membership: false,
@@ -349,7 +352,7 @@ defmodule Bonfire.UI.Groups.LiveHandler do
     Bonfire.Classify.LiveHandler.new(:group, attrs, socket)
   end
 
-  def handle_event("autocomplete", %{"input" => input}, _socket) do
+  def handle_event("autocomplete", %{"input" => _input}, _socket) do
     # TODO?
   end
 

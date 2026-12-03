@@ -32,12 +32,22 @@ defmodule Bonfire.UI.Groups.SidebarGroupsOrderLive do
         %{"source_item" => group_id, "new_index" => new_index},
         socket
       ) do
-    if admin?(socket), do: Bonfire.Social.Pins.rank_pin(group_id, :instance, new_index)
+    if admin?(socket),
+      do:
+        maybe_apply(Bonfire.Social.Pins, :rank_pin, [group_id, :instance, new_index],
+          fallback_return: nil
+        )
+
     {:noreply, reload(socket)}
   end
 
   def handle_event("unpin_instance", %{"id" => group_id}, socket) do
-    if admin?(socket), do: Bonfire.Social.Pins.unpin(current_user(socket), group_id, :instance)
+    if admin?(socket),
+      do:
+        maybe_apply(Bonfire.Social.Pins, :unpin, [current_user(socket), group_id, :instance],
+          fallback_return: nil
+        )
+
     {:noreply, reload(socket)}
   end
 

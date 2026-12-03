@@ -38,7 +38,9 @@ defmodule Bonfire.UI.Groups.SidebarGroupsLive do
     assign(
       socket,
       :instance_pinned_ids,
-      MapSet.new(Bonfire.Social.Pins.instance_pinned_object_ids())
+      MapSet.new(
+        maybe_apply(Bonfire.Social.Pins, :instance_pinned_object_ids, [], fallback_return: [])
+      )
     )
   end
 
@@ -303,8 +305,10 @@ defmodule Bonfire.UI.Groups.SidebarGroupsLive do
 
   # the groups pinned to everyone's sidebar, and the user's own, however they change (another tab, an API client); only on the first load, as later updates would subscribe again
   defp subscribe_to_pins(socket) do
-    if user_id = current_user_id(socket),
-      do: PubSub.subscribe(Bonfire.Social.Pins.group_pins_topics(user_id), socket)
+    with pins when not is_nil(pins) <- maybe_module(Bonfire.Social.Pins),
+         user_id when not is_nil(user_id) <- current_user_id(socket) do
+      PubSub.subscribe(pins.group_pins_topics(user_id), socket)
+    end
 
     socket
   end

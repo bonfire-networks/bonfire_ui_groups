@@ -184,7 +184,7 @@ defmodule Bonfire.UI.Groups.GroupLive do
 
     if e(assigns(socket), :selected_tab, nil) == "settings" and
          e(assigns(socket), :tab_id, nil) != "moderation" and not is_nil(category) and
-         not Bonfire.Social.is_local?(category),
+         not maybe_apply(Bonfire.Social, :is_local?, [category], fallback_return: true),
        do: push_patch(socket, to: path(category) <> "/settings/moderation", replace: true),
        else: socket
   end

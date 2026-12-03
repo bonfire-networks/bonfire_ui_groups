@@ -62,7 +62,8 @@ defmodule Bonfire.UI.Groups.Settings.AddPersonLive do
       end)
       |> repo().maybe_preload(character: [:peered])
 
-    {local, remote} = Enum.split_with(users, &Bonfire.Social.is_local?/1)
+    social = maybe_module(Bonfire.Social)
+    {local, remote} = Enum.split_with(users, &(is_nil(social) or social.is_local?(&1)))
     already = in_circle(users, role_circle(role, category))
 
     case role do

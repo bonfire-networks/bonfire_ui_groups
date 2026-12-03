@@ -54,7 +54,7 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
       variant: variant(assigns.my_membership),
       preview: assigns.view_mode == :preview,
       # `group` has `character: [:peered]` preloaded by the page (`load_category/4`)
-      remote: not Bonfire.Social.is_local?(assigns.group),
+      remote: not maybe_apply(Bonfire.Social, :is_local?, [assigns.group], fallback_return: true),
       faces: faces(assigns.roster_visible, assigns.members, assigns.moderators)
     )
     |> render_sface()
