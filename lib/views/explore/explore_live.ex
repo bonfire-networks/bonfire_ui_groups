@@ -774,7 +774,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   end
 
   # `joined` is the page's held set of the viewer's group ids, which marks the cards as joined with no query; without it (the groups widget), membership is checked for these groups
-  defp hydrate_group_previews(groups, current_user, topics? \\ true, joined \\ nil) do
+  defp hydrate_group_previews(groups, current_user, topics?, joined \\ nil) do
     {categories, dimensions} = hydrate_group_filters(groups, current_user, topics?)
     member_counts = Categories.member_counts(groups)
 
@@ -815,7 +815,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     {categories, previews}
   end
 
-  defp discover_page(user, joined, origin, opts \\ []) do
+  defp discover_page(user, joined, origin, opts) do
     %{edges: groups, page_info: page_info} =
       Categories.list_tree(
         [:default, type: :group, tree_max_depth: 1, preload: :follow_count] ++
