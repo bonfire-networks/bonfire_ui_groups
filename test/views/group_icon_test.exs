@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Groups.GroupIconTest do
-  @moduledoc "The icon and colour a group or topic has picked show on its tile in the groups directory (where an uploaded image comes first), in the sidebar (never the image) and in the page header (a group's and a topic's, the image first), and a group or topic with none keeps its letter tile."
+  @moduledoc "The icon and colour a group or topic has picked show on its tile in the groups directory (where an uploaded image comes first), in the sidebar (where the picked icon comes first, then the uploaded image) and in the page header (a group's and a topic's, the image first), and a group or topic with none keeps its letter tile."
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
 
@@ -102,11 +102,11 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
       timeout: 1_000
     )
     |> refute_has("#{row_of(both)} img")
-    |> refute_has("#{row_of(both)} [style*='background-image']")
+    |> refute_has("#{row_of(both)} [data-role=sidebar_group_image]")
   end
 
   @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
-  test "control: a group with an uploaded image and no picked icon has its letter tile in the sidebar, the image on its directory tile and page header",
+  test "a group with an uploaded image and no picked icon shows the image in the sidebar, in its directory tile and its page header",
        context do
     image_only = with_image(context, context.plain)
     {:ok, _} = Bonfire.Social.Pins.pin(context.member, image_only, nil, to_feeds: [])
@@ -119,10 +119,71 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
     |> visit(Bonfire.Common.URIs.path(image_only))
     |> wait_async()
     |> assert_has("[data-role=page_header_icon] img")
-    |> assert_has("#{row_of(image_only)} [data-role=group_tile]", text: "P", timeout: 1_000)
-    |> refute_has("#{row_of(image_only)} [data-role=group_tile][data-icon]")
-    |> refute_has("#{row_of(image_only)} img")
-    |> refute_has("#{row_of(image_only)} [style*='background-image']")
+    |> assert_has("#{row_of(image_only)} [data-role=sidebar_group_image][style*='background-image']",
+      timeout: 1_000
+    )
+    |> refute_has("#{row_of(image_only)} [data-role=group_tile]")
+  end
+
+  @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
+  test "in the sidebar a picked icon comes first, then the uploaded image, then the letter", context do
+    image_only = with_image(context, context.plain)
+    both = with_image(context, context.picked)
+
+    neither =
+      Simulate.fake_group!(context.owner, %{
+        name: "Neither tile",
+        membership: "open",
+        visibility: "global"
+      })
+
+    {:ok, _} = Categories.join_and_follow_group(context.member, neither)
+
+    for group <- [image_only, both, neither],
+        do: {:ok, _} = Bonfire.Social.Pins.pin(context.member, group, nil, to_feeds: [])
+
+    as_member(context)
+    |> visit(Bonfire.Common.URIs.path(neither))
+    |> wait_async()
+    |> assert_has("#{row_of(both)} [data-role=group_tile][data-icon='#{@icon}']", timeout: 1_000)
+    |> refute_has("#{row_of(both)} [data-role=sidebar_group_image]")
+    |> assert_has("#{row_of(image_only)} [data-role=sidebar_group_image]", timeout: 1_000)
+    |> refute_has("#{row_of(image_only)} [data-role=group_tile]")
+    |> assert_has("#{row_of(neither)} [data-role=group_tile]", text: "N")
+    |> refute_has("#{row_of(neither)} [data-role=sidebar_group_image]")
+  end
+
+  @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
+  test "loading the sidebar's groups takes no more queries for 3 groups than for 1", context do
+    one = with_image(context, context.plain)
+    {:ok, _} = Bonfire.Social.Pins.pin(context.member, one, nil, to_feeds: [])
+
+    {tree, queries_for_one} =
+      Bonfire.Common.Testing.count_queries(fn -> Bonfire.Classify.my_pinned_tree(context.member) end)
+
+    # joining a group already puts it in the sidebar, so there may be rows besides this one
+    assert %{profile: %{icon: %{id: _}}} = Enum.find_value(tree, &(id(elem(&1, 0)) == id(one) && elem(&1, 0)))
+    rows_for_one = length(tree)
+
+    more =
+      for n <- 1..2 do
+        group =
+          Simulate.fake_group!(context.owner, %{
+            name: "More #{n}",
+            membership: "open",
+            visibility: "global"
+          })
+          |> then(&with_image(context, &1))
+
+        {:ok, _} = Bonfire.Social.Pins.pin(context.member, group, nil, to_feeds: [])
+        group
+      end
+
+    {tree, queries_for_three} =
+      Bonfire.Common.Testing.count_queries(fn -> Bonfire.Classify.my_pinned_tree(context.member) end)
+
+    assert length(tree) == rows_for_one + length(more)
+    assert queries_for_three == queries_for_one
   end
 
   test "a group's page header shows its picked icon, a plain group's keeps its letter tile",

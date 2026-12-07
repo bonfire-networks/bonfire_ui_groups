@@ -169,9 +169,9 @@ defmodule Bonfire.UI.Groups.GroupSensitiveCardTest do
     end
   end
 
-  # the icon shows outside the card too: the sidebar shows no uploaded icon for any group, only the group's tile (its picked icon or initial), so a marked one has nothing to hide there; elsewhere it is blurred
+  # the icon shows outside the card too: the sidebar shows a plain group's uploaded icon, but a marked one only the group's tile (its picked icon or initial), as it is too small to blur; elsewhere it is blurred
   describe "outside the card" do
-    test "the sidebar shows no uploaded icon, marked sensitive or not, only the group's tile",
+    test "the sidebar shows a plain group's uploaded icon, and a marked one's only the group's tile",
          %{
            account: account,
            owner: owner,
@@ -183,10 +183,9 @@ defmodule Bonfire.UI.Groups.GroupSensitiveCardTest do
       conn(user: owner, account: account)
       |> visit("/groups")
       |> assert_has(row.(plain), text: "Still lifes")
-      # the sidebar used to show a plain group's uploaded icon and leave out a marked one's; it now shows neither
-      # |> assert_has("#{row.(plain)} [style*=background-image]")
-      |> assert_has("#{row.(plain)} [data-role=group_tile]")
-      |> refute_has("#{row.(plain)} [style*=background-image]")
+      # the sidebar shows a plain group's uploaded icon (when no icon is picked) and leaves out a marked one's
+      |> assert_has("#{row.(plain)} [style*=background-image]")
+      |> refute_has("#{row.(plain)} [data-role=group_tile]")
       |> assert_has(row.(marked), text: "Life drawing")
       |> assert_has("#{row.(marked)} [data-role=group_tile]")
       |> refute_has("#{row.(marked)} [style*=background-image]")
