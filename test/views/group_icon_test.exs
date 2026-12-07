@@ -119,14 +119,16 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
     |> visit(Bonfire.Common.URIs.path(image_only))
     |> wait_async()
     |> assert_has("[data-role=page_header_icon] img")
-    |> assert_has("#{row_of(image_only)} [data-role=sidebar_group_image][style*='background-image']",
+    |> assert_has(
+      "#{row_of(image_only)} [data-role=sidebar_group_image][style*='background-image']",
       timeout: 1_000
     )
     |> refute_has("#{row_of(image_only)} [data-role=group_tile]")
   end
 
   @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
-  test "in the sidebar a picked icon comes first, then the uploaded image, then the letter", context do
+  test "in the sidebar a picked icon comes first, then the uploaded image, then the letter",
+       context do
     image_only = with_image(context, context.plain)
     both = with_image(context, context.picked)
 
@@ -159,10 +161,14 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
     {:ok, _} = Bonfire.Social.Pins.pin(context.member, one, nil, to_feeds: [])
 
     {tree, queries_for_one} =
-      Bonfire.Common.Testing.count_queries(fn -> Bonfire.Classify.my_pinned_tree(context.member) end)
+      Bonfire.Common.Testing.count_queries(fn ->
+        Bonfire.Classify.my_pinned_tree(context.member)
+      end)
 
     # joining a group already puts it in the sidebar, so there may be rows besides this one
-    assert %{profile: %{icon: %{id: _}}} = Enum.find_value(tree, &(id(elem(&1, 0)) == id(one) && elem(&1, 0)))
+    assert %{profile: %{icon: %{id: _}}} =
+             Enum.find_value(tree, &(id(elem(&1, 0)) == id(one) && elem(&1, 0)))
+
     rows_for_one = length(tree)
 
     more =
@@ -180,7 +186,9 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
       end
 
     {tree, queries_for_three} =
-      Bonfire.Common.Testing.count_queries(fn -> Bonfire.Classify.my_pinned_tree(context.member) end)
+      Bonfire.Common.Testing.count_queries(fn ->
+        Bonfire.Classify.my_pinned_tree(context.member)
+      end)
 
     assert length(tree) == rows_for_one + length(more)
     assert queries_for_three == queries_for_one
