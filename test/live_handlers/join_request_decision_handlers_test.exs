@@ -60,8 +60,8 @@ defmodule Bonfire.UI.Groups.JoinRequestDecisionHandlersTest do
 
   defp review(user, request_id, decision, status) do
     assert {:noreply, socket} =
-             Bonfire.Social.Graph.Follows.LiveHandler.handle_event(
-               "review_join_request",
+             Bonfire.Social.Requests.LiveHandler.handle_event(
+               "review",
                %{"request_id" => request_id, "decision" => decision},
                socket_for(user, %{request_status: status, request_error: nil})
              )
@@ -111,7 +111,7 @@ defmodule Bonfire.UI.Groups.JoinRequestDecisionHandlersTest do
       moderator: moderator,
       request_id: request_id
     } do
-      Repatch.patch(Bonfire.Social.Graph.Follows, :accept, fn _request, _opts ->
+      Repatch.patch(Bonfire.Social.Requests, :accept, fn _request, _opts ->
         {:error, :simulated}
       end)
 

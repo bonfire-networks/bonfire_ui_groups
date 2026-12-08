@@ -2,7 +2,7 @@ defmodule Bonfire.UI.Groups.JoinRequestNotificationTest do
   @moduledoc """
   A moderator accepting a join request from their notifications, through the page.
 
-  The row's Accept button sends every kind of ask to `Follows.accept/2`, which hands a join request on to `Categories.accept_join_request/3`. Before that, accepting here made a follow and no member, while the group's own requests list worked, which is why it looked like a moderator problem.
+  The row's Approve button sends the decision to `Requests.accept/2`, which hands a join request on to `Categories.accept_join_request/3`. Before that, accepting here made a follow and no member, while the group's own requests list worked, which is why it looked like a moderator problem.
   """
   use Bonfire.UI.Groups.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
   @moduletag :ui
@@ -43,7 +43,7 @@ defmodule Bonfire.UI.Groups.JoinRequestNotificationTest do
     |> wait_async()
     |> assert_has_or_open_browser("[data-id=feed] article", text: "Hopeful Joiner")
     |> click_button("[data-id=feed] article button", "Approve")
-    |> assert_has("[data-id=flash_info]", text: "Join request approved")
+    |> assert_has("[data-id=flash_info]", text: "Request approved")
 
     assert Categories.member?(requester, group),
            "accepted from the notification but not made a member"

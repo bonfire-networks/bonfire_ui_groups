@@ -115,6 +115,16 @@ defmodule Bonfire.UI.Groups.Settings.ModeratorsLive do
   #   end
   # end
 
+  def subject_profile(entry),
+    do:
+      e(entry, :profile, nil) || e(entry, :subject, :profile, nil) ||
+        e(entry, :edge, :subject, :profile, nil)
+
+  def subject_character(entry),
+    do:
+      e(entry, :character, nil) || e(entry, :subject, :character, nil) ||
+        e(entry, :edge, :subject, :character, nil)
+
   defp list_moderators(category) do
     Categories.moderators(id(category))
     |> repo().maybe_preload([:profile, :character])

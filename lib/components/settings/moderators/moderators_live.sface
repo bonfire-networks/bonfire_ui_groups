@@ -29,8 +29,8 @@
               lg
               avatar_class="size-12 rounded-full bg-base-300"
               wrapper_class="flex items-center justify-between"
-              profile={Bonfire.UI.Groups.Settings.MembershipLive.subject_profile(mod)}
-              character={Bonfire.UI.Groups.Settings.MembershipLive.subject_character(mod)}
+              profile={Bonfire.UI.Groups.Settings.ModeratorsLive.subject_profile(mod)}
+              character={Bonfire.UI.Groups.Settings.ModeratorsLive.subject_character(mod)}
               show_controls={[]}
               activity_id={id(mod)}
               parent_id="group_moderators"

@@ -53,10 +53,18 @@
                   profile={e(follow, :edge, :subject, :profile, nil)}
                   character={e(follow, :edge, :subject, :character, nil)}
                   show_controls={if Types.object_type(follow) == Bonfire.Data.Social.Request or @selected_tab == "requests",
-                    do: [:follow, :accept],
+                    do: [:follow],
                     else: []}
                   activity_id={id(follow)}
                   parent_id="profile_follows"
+                />
+                {!-- a pending request is decided with the same Approve and Decline as in the notifications --}
+                <StatefulComponent
+                  :if={Types.object_type(follow) == Bonfire.Data.Social.Request or @selected_tab == "requests"}
+                  module={maybe_component(Bonfire.UI.Social.Activity.JoinRequestActionsLive, @__context__)}
+                  id={"join_request_actions_#{id(follow)}"}
+                  request_id={id(follow)}
+                  group={@category}
                 />
               </li>
             {#else}
@@ -119,10 +127,17 @@
                           profile={Bonfire.UI.Groups.Settings.MembershipLive.subject_profile(follow)}
                           character={Bonfire.UI.Groups.Settings.MembershipLive.subject_character(follow)}
                           show_controls={if Types.object_type(follow) == Bonfire.Data.Social.Request,
-                            do: [:follow, :accept],
+                            do: [:follow],
                             else: []}
                           activity_id={id(follow)}
                           parent_id="group_members"
+                        />
+                        <StatefulComponent
+                          :if={Types.object_type(follow) == Bonfire.Data.Social.Request}
+                          module={maybe_component(Bonfire.UI.Social.Activity.JoinRequestActionsLive, @__context__)}
+                          id={"join_request_actions_#{id(follow)}"}
+                          request_id={id(follow)}
+                          group={@category}
                         />
                       </li>
                     {/for}

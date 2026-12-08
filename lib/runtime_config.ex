@@ -71,7 +71,8 @@ defmodule Bonfire.UI.Groups.RuntimeConfig do
         settings: [
           sections: [
             nil: Bonfire.UI.Groups.Settings.GeneralLive,
-            members: Bonfire.UI.Groups.Settings.MembershipLive,
+            # the members settings route renders the members directory, so this component was never reached
+            # members: Bonfire.UI.Groups.Settings.MembershipLive,
             invites: Bonfire.UI.Groups.Settings.InvitesLive,
             boundaries: Bonfire.UI.Groups.Settings.BoundariesLive,
             rules: Bonfire.UI.Groups.Settings.DetailLive,

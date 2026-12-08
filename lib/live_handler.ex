@@ -337,16 +337,17 @@ defmodule Bonfire.UI.Groups.LiveHandler do
     end
   end
 
-  def handle_event("accept_join_request", %{"id" => request_id}, socket) do
-    with {:ok, _} <-
-           Categories.accept_join_request(current_user_required!(socket), request_id) do
-      {:noreply, assign_flash(socket, :info, l("Join request accepted"))}
-    else
-      e ->
-        error(e)
-        {:noreply, assign_flash(socket, :error, l("Could not accept join request"))}
-    end
-  end
+  # Disabled: nothing sends this event any more, since every list of pending join requests decides them with `Bonfire.UI.Social.Activity.JoinRequestActionsLive` (event `Bonfire.Social.Requests:review`). Delete once that has settled.
+  # def handle_event("accept_join_request", %{"id" => request_id}, socket) do
+  #   with {:ok, _} <-
+  #          Categories.accept_join_request(current_user_required!(socket), request_id) do
+  #     {:noreply, assign_flash(socket, :info, l("Join request accepted"))}
+  #   else
+  #     e ->
+  #       error(e)
+  #       {:noreply, assign_flash(socket, :error, l("Could not accept join request"))}
+  #   end
+  # end
 
   def handle_event("new", %{} = attrs, socket) do
     Bonfire.Classify.LiveHandler.new(:group, attrs, socket)

@@ -1,0 +1,66 @@
+defmodule Bonfire.UI.Groups.MembershipRequestsTest do
+  @moduledoc "A pending request listed in a group's membership settings is decided with the shared Approve and Decline buttons, as in the notifications."
+  use Bonfire.UI.Groups.ConnCase, async: false
+  @moduletag :ui
+
+  alias Bonfire.Classify.Categories
+  alias Bonfire.Classify.Simulate
+  alias Bonfire.Social.Requests
+
+  setup do
+    Process.put(:federating, false)
+    creator = fake_user!()
+    moderator = fake_user!()
+    requester = fake_user!("Hopeful Joiner")
+
+    group =
+      Simulate.fake_group!(creator, %{
+        membership: "on_request",
+        visibility: "members:private",
+        participation: "group_members",
+        default_content_visibility: "members:private"
+      })
+
+    {:ok, _} = Categories.add_moderator(creator, group, id(moderator))
+    {:ok, %{requested: true}} = Categories.join_and_follow_group(requester, group)
+
+    {:ok, request} =
+      Requests.get(requester, Bonfire.Boundaries.Verbs.get_id!(:join), group,
+        skip_boundary_check: true
+      )
+
+    request = repo().maybe_preload(request, edge: [subject: [:profile, :character]])
+
+    %{moderator: moderator, group: group, request: request}
+  end
+
+  defp render_tab(tab, assigns) do
+    Floki.parse_document!(
+      render_component(
+        &Bonfire.UI.Groups.Settings.MembershipLive.render/1,
+        [
+          selected_tab: tab,
+          category: assigns.group,
+          feed: [assigns.request],
+          moderators: [],
+          member_count: 1,
+          __context__: %{current_user: assigns.moderator}
+        ]
+      )
+    )
+  end
+
+  for tab <- ["requests", "members"] do
+    test "a moderator sees a pending request on the #{tab} tab with Approve and Decline, and no Accept",
+         ctx do
+      document = render_tab(unquote(tab), ctx)
+      buttons = document |> Floki.find("button") |> Enum.map(&(&1 |> Floki.text() |> String.trim()))
+
+      assert Floki.text(document) =~ "Hopeful Joiner"
+      assert "Approve" in buttons
+      assert "Decline" in buttons
+      refute "Accept" in buttons
+    end
+  end
+
+end
