@@ -111,7 +111,7 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   def variant(_), do: "visitor"
 
   @doc """
-  Whether the viewer gets the compact hero: only a member, and only if they turned on "Fold group headers" (`[Bonfire.UI.Groups, :compact_hero]`, declared in `Bonfire.UI.Groups.GroupLive`, off by default).
+  Whether the viewer gets the compact hero: only a member, and only if they turned on "Fold group headers" (`[Bonfire.UI.Groups, :compact_hero]`, declared here, off by default).
 
       iex> Bonfire.UI.Groups.GroupHeroLive.compact?(false, current_user: nil)
       false
