@@ -447,20 +447,23 @@ defmodule Bonfire.UI.Groups.LiveHandler do
     {:noreply, socket}
   end
 
-  # joining or leaving swaps the hero, so the page header follows
+  # joining or leaving swaps the hero, so whether it is compact and the page header follow
   defp maybe_refresh_hero_page_header(socket, group_id, member?) do
     group = e(assigns(socket), :frame_group, nil)
 
-    if e(assigns(socket), :hero_shown?, false) and id(group) == group_id,
-      do:
-        Bonfire.UI.Groups.GroupHeroLive.assign_page_header(
-          socket,
-          group,
-          member?,
-          e(assigns(socket), :view_mode, :full),
-          if(e(assigns(socket), :type, nil) == :topic, do: e(assigns(socket), :category, nil))
-        ),
-      else: socket
+    if e(assigns(socket), :hero_shown?, false) and id(group) == group_id do
+      compact? = Bonfire.UI.Groups.GroupHeroLive.compact?(member?, current_user: current_user(socket))
+
+      socket
+      |> assign(:hero_compact?, compact?)
+      |> Bonfire.UI.Groups.GroupHeroLive.assign_page_header(
+        group,
+        compact?,
+        if(e(assigns(socket), :type, nil) == :topic, do: e(assigns(socket), :category, nil))
+      )
+    else
+      socket
+    end
   end
 
   # the sidebar (PersistentLive) has its own modal

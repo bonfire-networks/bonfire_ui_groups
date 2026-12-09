@@ -98,15 +98,13 @@ defmodule Bonfire.UI.Groups.TopicAccessGateTest do
       |> assert_has("[data-role=group-topic-summary]", text: @summary)
     end
 
-    test "a preview viewer sees the parent group's minimal header, no description, and the gate's actions",
+    test "a preview viewer sees the parent group's full hero, not the topic's description, and the gate's actions",
          context do
       conn(user: context.visitor, account: context.account)
       |> visit(topic_path(context.topic))
       |> wait_async()
       |> assert_has("#topic_access_gate h1", text: "Restricted topic")
-      |> assert_has("#topic_access_gate [data-id=group_hero][data-compact]")
-      |> refute_has("[data-role=group-hero-toggle]")
-      |> refute_has("[data-role=group-hero-banner]")
+      |> assert_has("#topic_access_gate [data-id=group_hero] [data-role=group-hero-banner]")
       |> refute_has("#topic_access_gate img.size-full")
       |> refute_has("main", text: @summary)
       |> assert_has("#topic_access_gate a", text: "View group")
@@ -118,8 +116,7 @@ defmodule Bonfire.UI.Groups.TopicAccessGateTest do
       conn()
       |> visit(topic_path(context.topic))
       |> wait_async()
-      |> assert_has("#topic_access_gate [data-id=group_hero][data-compact]")
-      |> refute_has("[data-role=group-hero-banner]")
+      |> assert_has("#topic_access_gate [data-id=group_hero] [data-role=group-hero-banner]")
       |> refute_has("#topic_access_gate img.size-full")
       |> refute_has("main", text: @summary)
     end

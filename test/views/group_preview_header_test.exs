@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
   @moduledoc """
-  A viewer who can only preview a group (`view_mode == :preview`, eg. a local non-member of a group with `nonfederated:preview` visibility) gets the minimal header members already have: the hero folded (`data-compact`), the group's icon and name in the page header, and Join. No banner, description, members or "Who can" widget, and no toggle to expand it. Members of the same group get the full header behind the toggle.
+  A viewer who can only preview a group (`view_mode == :preview`, eg. a local non-member of a group with `nonfederated:preview` visibility) gets the same full hero as members (banner and description), the group's name in the page header with no icon, Join and the access gate. No "Who can" widget.
   """
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
@@ -9,11 +9,9 @@ defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
   alias Bonfire.Classify.Simulate
 
   @hero "[data-id=group_hero]"
-  @compact_hero "[data-id=group_hero][data-compact]"
-  @toggle "[data-role=group-hero-toggle]"
   @header_name "[data-role=page_title]"
   @header_icon "[data-role=page_header_icon]"
-  @summary "A summary only members should read"
+  @summary "A summary every viewer reads in the hero"
 
   setup do
     Process.put([:bonfire, :feed_live_update_many_preload_mode], :inline)
@@ -55,35 +53,31 @@ defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
   defp group_path(group), do: "/&#{group.character.username}"
 
   # the same for every preview viewer
-  defp assert_minimal_header(session) do
+  defp assert_preview_header(session) do
     session
     |> assert_has(@header_name, text: "Preview header club")
-    |> assert_has(@compact_hero)
+    |> refute_has(@header_icon)
     |> assert_has("#{@hero}[data-variant=visitor] [data-role=group-hero-actions]", text: "Join")
     |> assert_has("#group_access_gate", text: "You don't have access to this group's contents.")
-    |> refute_has(@toggle)
-    |> refute_has("[data-role=group-hero-banner]")
-    |> refute_has("main", text: @summary)
-    |> refute_has("[data-role=group-hero-facepile]")
-    |> refute_has("[data-role=group-hero-members]")
+    |> assert_has("#{@hero} [data-role=group-hero-banner]")
+    |> assert_has("#{@hero}", text: @summary)
     |> refute_has("[data-id=group_widget]")
   end
 
-  test "a member gets the hero folded behind the toggle, with the group's name in the page header",
+  test "a member gets the full hero, with the group's name and no icon in the page header",
        %{member: member, member_account: account, group: group} do
     conn(user: member, account: account)
     |> visit(group_path(group))
     |> wait_async()
     |> assert_has(@header_name, text: "Preview header club")
-    |> assert_has(@header_icon)
-    |> assert_has(@compact_hero)
-    |> assert_has(@toggle)
-    |> assert_has("[data-role=group-hero-banner]")
+    |> refute_has(@header_icon)
+    |> assert_has("#{@hero} [data-role=group-hero-banner]")
+    |> assert_has("#{@hero}", text: @summary)
     |> assert_has("#{@hero} [data-role=group-hero-members]", text: "2 members")
     |> refute_has("#group_access_gate")
   end
 
-  test "a local non-member gets the minimal header: icon and name, Join and the gate", %{
+  test "a local non-member gets the full hero, Join and the gate", %{
     group: group
   } do
     account = fake_account!()
@@ -93,15 +87,13 @@ defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
     conn(user: visitor, account: account)
     |> visit(group_path(group))
     |> wait_async()
-    |> assert_has(@header_icon)
-    |> assert_minimal_header()
+    |> assert_preview_header()
   end
 
-  test "a guest gets the same minimal header", %{group: group} do
+  test "a guest gets the same header", %{group: group} do
     conn()
     |> get_conn_render(group_path(group))
-    |> assert_has(@header_icon)
-    |> assert_minimal_header()
+    |> assert_preview_header()
   end
 
   test "a non-member instance admin gets the same header, and the members tab still lists everyone",
@@ -113,8 +105,7 @@ defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
     conn(user: admin, account: account)
     |> visit(group_path(group))
     |> wait_async()
-    |> assert_has(@header_icon)
-    |> assert_minimal_header()
+    |> assert_preview_header()
 
     conn(user: admin, account: account)
     |> visit(group_path(group) <> "/members")

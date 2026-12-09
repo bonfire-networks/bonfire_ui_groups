@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupHeroCompactTest do
   @moduledoc """
-  Compact hero and header toggle for members, full hero for visitors.
+  Compact hero and header toggle for members who turned on "Fold group headers" (`[Bonfire.UI.Groups, :compact_hero]`, off by default), full hero for everyone else.
   """
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
@@ -16,6 +16,11 @@ defmodule Bonfire.UI.Groups.GroupHeroCompactTest do
     owner = fake_user!()
     account = fake_account!()
     user = fake_user!(account)
+
+    {:ok, _} =
+      Bonfire.Common.Settings.put([Bonfire.UI.Groups, :compact_hero], true, current_user: user)
+
+    user = Bonfire.Me.Users.get_current(user.id)
 
     group =
       Bonfire.Classify.Simulate.fake_group!(owner, %{
@@ -37,6 +42,21 @@ defmodule Bonfire.UI.Groups.GroupHeroCompactTest do
     |> assert_has_or_open_browser(@compact_hero)
     |> assert_has(@header_avatar)
     |> assert_has("#{@toggle}[aria-controls='group_hero-#{context.group.id}-member']")
+  end
+
+  test "a member who left the setting off sees the full hero, with no avatar or toggle in the page header",
+       context do
+    account = fake_account!()
+    member = fake_user!(account)
+    assert {:ok, _} = Categories.join_and_follow_group(member, context.group)
+
+    conn(user: member, account: account)
+    |> visit(Bonfire.Common.URIs.path(context.group))
+    |> wait_async()
+    |> assert_has_or_open_browser(@full_hero)
+    |> assert_has("[data-id=group_hero][data-variant=member]")
+    |> refute_has(@header_avatar)
+    |> refute_has(@toggle)
   end
 
   test "a visitor sees the full hero, with no avatar or toggle in the page header", context do

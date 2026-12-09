@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupHeroLive do
   @moduledoc """
-  The group page header: banner, avatar, name, address, description, then a row with the member count and the actions. Compact for members. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
+  The group page header: banner, avatar, name, address, description, then a row with the member count and the actions. Folded behind a toggle for a member who turned on `compact?/2`'s setting. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
 
   The banner shows at its stored 3:1 ratio (`Bonfire.Files.BannerUploader`). Which actions show is the viewer's membership (`my_membership`, from `Bonfire.Classify.LiveHandler`), not `view_mode`: a non-member of an open public group can read everything and still needs Join.
   """
@@ -17,11 +17,14 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc "`true`, `:requested` or `false`, see `Bonfire.Classify.Categories.my_membership_states/2`."
   prop my_membership, :any, default: false
 
-  @doc "`:preview` for a viewer who may see the group but not read it: the header stays folded, with no banner, description or members, and no toggle to expand it (see `page_header_assigns/3`)."
+  @doc "Unused: every viewer gets the full hero. Kept because `Bonfire.UI.Topics.TopicAccessGateLive` (not a path dep) still passes `:preview`."
   prop view_mode, :atom, default: :full
 
   @doc "Show the actions (Join, follow, the member's menu). Off where the page offers them itself, eg. inside `Bonfire.UI.Topics.TopicAccessGateLive`."
   prop actions, :boolean, default: true
+
+  @doc "Start folded, with the toggle in the page header (see `compact?/2`), decided once by the page."
+  prop compact, :boolean, default: false
 
   @doc "Whether the viewer may see the list of members (`Bonfire.Classify.Categories.roster_visible?/2`, assigned once by the page). Otherwise the pill shows the moderators and no total."
   prop roster_visible, :boolean, default: true
@@ -52,7 +55,6 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
       avatar_url: Bonfire.UI.Common.NavTileLive.uploaded_avatar_url(assigns.group),
       banner_url: Media.banner_url(assigns.group, fallback: false),
       variant: variant(assigns.my_membership),
-      preview: assigns.view_mode == :preview,
       # `group` has `character: [:peered]` preloaded by the page (`load_category/4`)
       remote: not maybe_apply(Bonfire.Social, :is_local?, [assigns.group], fallback_return: true),
       faces: faces(assigns.roster_visible, assigns.members, assigns.moderators)
@@ -109,6 +111,27 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   def variant(_), do: "visitor"
 
   @doc """
+  Whether the viewer gets the compact hero: only a member, and only if they turned on "Fold group headers" (`[Bonfire.UI.Groups, :compact_hero]`, declared in `Bonfire.UI.Groups.GroupLive`, off by default).
+
+      iex> Bonfire.UI.Groups.GroupHeroLive.compact?(false, current_user: nil)
+      false
+  """
+  def compact?(my_membership, opts) do
+    variant(my_membership) == "member" and
+      Settings.declare_and_get(
+        [
+          name: l("Fold group headers"),
+          description: l("In groups you joined, the banner and description start folded behind ⓘ."),
+          scopes: [:user],
+          type: :boolean
+        ],
+        [Bonfire.UI.Groups, :compact_hero],
+        false,
+        opts
+      ) == true
+  end
+
+  @doc """
   The hero's DOM id, per variant so joining resets the toggle.
 
       iex> Bonfire.UI.Groups.GroupHeroLive.dom_id(%{id: "01G"}, "member")
@@ -117,44 +140,25 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   def dom_id(group, variant), do: "group_hero-#{id(group)}-#{variant}"
 
   @doc """
-  A member's header avatar and toggle, a preview viewer's avatar without the toggle (their header has nothing to expand), else `[]`.
+  A compact hero's header avatar and toggle, else `[]`.
 
       iex> Bonfire.UI.Groups.GroupHeroLive.page_header_assigns(%{id: "01G"}, false)
       []
       iex> Bonfire.UI.Groups.GroupHeroLive.page_header_assigns(nil, true)
       []
-      iex> Bonfire.UI.Groups.GroupHeroLive.page_header_assigns(%{id: "01G"}, false, :preview)[:page_header_aside]
-      nil
   """
-  def page_header_assigns(group, my_membership, view_mode \\ :full, topic \\ nil) do
-    cond do
-      is_nil(group) ->
-        []
+  def page_header_assigns(group, compact?, topic \\ nil)
 
-      variant(my_membership) == "member" ->
-        [
-          page_header_icon: page_header_icon(group, topic),
-          page_header_aside: [
-            {Bonfire.UI.Groups.GroupHeroToggleLive, [hero_id: dom_id(group, "member")]}
-          ]
-        ]
-
-      view_mode == :preview ->
-        [page_header_icon: page_header_icon(group, topic), page_header_aside: nil]
-
-      true ->
-        []
-    end
+  def page_header_assigns(group, true, topic) when not is_nil(group) do
+    [
+      page_header_icon: page_header_icon(group, topic),
+      page_header_aside: [
+        {Bonfire.UI.Groups.GroupHeroToggleLive, [hero_id: dom_id(group, "member")]}
+      ]
+    ]
   end
 
-  # The header assigns come from the viewer's variant and view mode (members: avatar and toggle; preview viewers: avatar only). Replaced:
-  # def page_header_assigns(group, my_membership) do
-  #   if group && variant(my_membership) == "member" do
-  #     [page_header_icon: %{...}, page_header_aside: [{Bonfire.UI.Groups.GroupHeroToggleLive, [hero_id: dom_id(group, "member")]}]]
-  #   else
-  #     []
-  #   end
-  # end
+  def page_header_assigns(_group, _compact?, _topic), do: []
 
   # a topic page (`topic`: the topic shown in the group's frame) with a picked icon of its own shows that icon, over the group's avatar; else the group's. The icon is read from the settings the page already loaded
   defp page_header_icon(group, topic) when not is_nil(topic) do
@@ -178,8 +182,8 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc """
   Assigns `page_header_assigns/3`, clearing only its own toggle.
   """
-  def assign_page_header(socket, group, my_membership, view_mode \\ :full, topic \\ nil) do
-    case page_header_assigns(group, my_membership, view_mode, topic) do
+  def assign_page_header(socket, group, compact?, topic \\ nil) do
+    case page_header_assigns(group, compact?, topic) do
       [] ->
         if toggle_aside?(e(assigns(socket), :page_header_aside, nil)),
           do: assign(socket, page_header_icon: nil, page_header_aside: nil),

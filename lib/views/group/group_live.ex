@@ -69,16 +69,22 @@ defmodule Bonfire.UI.Groups.GroupLive do
       |> assign_new(:member_search, fn -> "" end)
       |> assign_new(:member_role, fn -> "all" end)
 
-    # members get a compact hero, with its avatar and toggle in the page header
+    # a member who turned on "Fold group headers" gets a compact hero, with its avatar and toggle in the page header
     shown? = hero_shown?(socket.assigns)
+
+    compact? =
+      shown? and
+        Bonfire.UI.Groups.GroupHeroLive.compact?(
+          e(socket.assigns, :my_group_membership, false),
+          current_user: current_user(socket)
+        )
 
     socket =
       socket
-      |> assign(:hero_shown?, shown?)
+      |> assign(hero_shown?: shown?, hero_compact?: compact?)
       |> Bonfire.UI.Groups.GroupHeroLive.assign_page_header(
-        if(shown?, do: socket.assigns.frame_group),
-        e(socket.assigns, :my_group_membership, false),
-        e(socket.assigns, :view_mode, :full),
+        socket.assigns.frame_group,
+        compact?,
         if(e(socket.assigns, :type, nil) == :topic, do: socket.assigns.category)
       )
 
