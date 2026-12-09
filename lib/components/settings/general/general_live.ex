@@ -38,6 +38,8 @@ defmodule Bonfire.UI.Groups.Settings.GeneralLive do
     (is_nil(entry[:module]) or module_enabled?(entry[:module], assigns[:__context__])) and
       case entry[:can] do
         nil -> true
+        # the same check as the instance settings page it links to (`detail_live.sface`)
+        {:configure, :instance} -> Bonfire.Common.Settings.can_configure_instance?(assigns[:__context__])
         {verb, :group} -> Bonfire.Boundaries.can?(assigns[:__context__], verb, assigns[:category])
         {verb, object} -> Bonfire.Boundaries.can?(assigns[:__context__], verb, object)
       end

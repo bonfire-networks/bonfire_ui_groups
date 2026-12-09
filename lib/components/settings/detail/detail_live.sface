@@ -14,7 +14,7 @@
       show_header={false}
     />
   {#match "instance"}
-    {#if Bonfire.Boundaries.can?(current_user(@__context__), :configure, :instance)}
+    {#if Bonfire.Common.Settings.can_configure_instance?(@__context__)}
       <p class="mb-5 text-sm text-muted">{l("These settings affect new accounts across the whole instance.")}</p>
       <Phoenix.Component.form
         for={to_form(%{})}
