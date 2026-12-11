@@ -23,26 +23,34 @@
     >
       <#Icon iconify="ph:push-pin" class="size-4 text-muted" />
     </button>
-    {!-- a patch link with the plain path, on every page: the client sends it to the main view, which patches when it serves the route (inside `GroupLive`, keeping the entry page in its state) and otherwise answers with a live navigate, whose `_live_referer` is the page left. Replaced: <LinkLive to={Bonfire.Classify.Web.GroupNavigation.link(@group_path, @group_return_to)} ...> --}
-    <LinkPatchLive
-      to={@group_path}
-      opts={[id: @row_id <> "-link", title: @group_name, "aria-current": if(@active?, do: "page", else: nil)]}
-      class={[
-        "nav-row !pr-10 lg:!pr-9 hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
-        "[@media(pointer:coarse)]:!pr-12": @topics == [],
-        "[@media(hover:none)]:!pr-20 lg:[@media(hover:none)]:!pr-18": @topics != [],
-        "!pr-20 lg:!pr-18": @unpinned
-      ]}
+    <Bonfire.UI.Common.SidebarChildLinks.sidebar_child_links
+      id={@row_id <> "-topics"}
+      children={@topics}
+      open={@expanded?}
+      summary_label={l("Topics in %{group}", group: @group_name)}
+      summary_class="absolute left-1 lg:left-3.5 top-0 z-10 flex !p-0 !min-h-0 !size-10 lg:!size-9 opacity-0 [@media(hover:none)]:left-auto [@media(hover:none)]:right-10 lg:[@media(hover:none)]:right-9 [@media(hover:none)]:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100 items-center justify-center rounded-selector cursor-pointer list-none after:!content-none [&::-webkit-details-marker]:hidden group/caret !bg-transparent focus-visible:outline-none"
     >
-      {!-- with topics, the avatar makes way for the expand caret on hover/focus (the caret sits on top of it); screens that can't hover keep the avatar and show the caret next to the menu --}
-      <span class={[
-        "shrink-0 flex",
-        "[@media(hover:hover)]:group-hover/row:opacity-0 [@media(hover:hover)]:group-has-[summary:focus-visible]/row:opacity-0":
-          @topics != []
-      ]}>
-        {!-- a group marked sensitive gets its generated tile, not its icon: too small to blur and reveal.
+      <:parent>
+        {!-- a patch link with the plain path, on every page: the client sends it to the main view, which patches when it serves the route (inside `GroupLive`, keeping the entry page in its state) and otherwise answers with a live navigate, whose `_live_referer` is the page left. Replaced: <LinkLive to={Bonfire.Classify.Web.GroupNavigation.link(@group_path, @group_return_to)} ...> --}
+        <LinkPatchLive
+          to={@group_path}
+          opts={[id: @row_id <> "-link", title: @group_name, "aria-current": if(@active?, do: "page", else: nil)]}
+          class={[
+            "nav-row !pr-10 lg:!pr-9 hover:bg-fill focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary",
+            "[@media(pointer:coarse)]:!pr-12": @topics == [],
+            "[@media(hover:none)]:!pr-20 lg:[@media(hover:none)]:!pr-18": @topics != [],
+            "!pr-20 lg:!pr-18": @unpinned
+          ]}
+        >
+          {!-- with topics, the avatar makes way for the expand caret on hover/focus (the caret sits on top of it); screens that can't hover keep the avatar and show the caret next to the menu --}
+          <span class={[
+            "shrink-0 flex",
+            "[@media(hover:hover)]:group-hover/row:opacity-0 [@media(hover:hover)]:group-has-[summary:focus-visible]/row:opacity-0":
+              @topics != []
+          ]}>
+            {!-- a group marked sensitive gets its generated tile, not its icon: too small to blur and reveal.
              Avatars are 32px on every screen; on touch they are circles, so the picture carries the row and the label can stay regular weight --}
-        {!-- the old image-only version, before the picked icon (replaced by the branch below):
+            {!-- the old image-only version, before the picked icon (replaced by the branch below):
         {#case if(Bonfire.Classify.Categories.sensitive?(@category), do: "/images/avatar.png", else: Media.avatar_url(@category))}
           {#match "/images/avatar.png"}
             <Bonfire.UI.Common.NavTileLive object={@category} name={@group_name} class="..." />
@@ -50,57 +58,49 @@
             <div class="size-6 rounded-[5px] ... bg-cover" style={"background-image: url('#{URI.encode(url)}');"} aria-hidden="true" />
         {/case}
         --}
-        {!-- the picked icon in its colour first, then the uploaded image (preloaded with the sidebar's groups), else the initial; a sensitive group's image never shows --}
-        {#case if(
-            Bonfire.Classify.Categories.sensitive?(@category) or
-              Bonfire.UI.Common.NavTileLive.picked_icon(@category),
-            do: nil,
-            else: Bonfire.UI.Common.NavTileLive.uploaded_avatar_url(@category)
-          )}
-          {#match nil}
-            <Bonfire.UI.Common.NavTileLive
-              object={@category}
-              name={@group_name}
-              class="!size-8 !text-sm [@media(pointer:coarse)]:!rounded-full"
-            />
-          {#match url}
-            <div
-              data-role="sidebar_group_image"
-              class="size-8 shrink-0 rounded-[5px] bg-cover bg-center [@media(pointer:coarse)]:rounded-full"
-              style={"background-image: url('#{URI.encode(url)}');"}
-              aria-hidden="true"
-            />
-        {/case}
-      </span>
-      <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(@active?)]}>{@group_name}</span>
-      <span
-        :if={@preset_icon == "ph:lock-duotone"}
-        data-role="group_private"
-        class="-ml-1.5 shrink-0 flex items-center"
-        title={l("Private group")}
-      >
-        <#Icon iconify="ph:lock-simple-fill" class="size-3 text-subtle" />
-        <span class="sr-only">{l("Private group")}</span>
-      </span>
-      <span
-        :if={@new_activity?}
-        data-role="group-new-activity"
-        class="ml-auto size-2 shrink-0 rounded-full bg-primary"
-        title={l("New activity")}
-      >
-        <span class="sr-only">{l("New activity")}</span>
-      </span>
-    </LinkPatchLive>
-    <details
-      :if={@topics != []}
-      id={@row_id <> "-topics"}
-      open={@expanded?}
-      class="group/sidebar-group !block"
-    >
-      <summary
-        aria-label={l("Topics in %{group}", group: @group_name)}
-        class="absolute left-1 lg:left-3.5 top-0 z-10 flex !p-0 !min-h-0 !size-10 lg:!size-9 opacity-0 [@media(hover:none)]:left-auto [@media(hover:none)]:right-10 lg:[@media(hover:none)]:right-9 [@media(hover:none)]:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100 items-center justify-center rounded-selector cursor-pointer list-none after:!content-none [&::-webkit-details-marker]:hidden group/caret !bg-transparent focus-visible:outline-none"
-      >
+            {!-- the picked icon in its colour first, then the uploaded image (preloaded with the sidebar's groups), else the initial; a sensitive group's image never shows --}
+            {#case if(
+                Bonfire.Classify.Categories.sensitive?(@category) or
+                  Bonfire.UI.Common.NavTileLive.picked_icon(@category),
+                do: nil,
+                else: Bonfire.UI.Common.NavTileLive.uploaded_avatar_url(@category)
+              )}
+              {#match nil}
+                <Bonfire.UI.Common.NavTileLive
+                  object={@category}
+                  name={@group_name}
+                  class="!size-8 !text-sm [@media(pointer:coarse)]:!rounded-full"
+                />
+              {#match url}
+                <div
+                  data-role="sidebar_group_image"
+                  class="size-8 shrink-0 rounded-[5px] bg-cover bg-center [@media(pointer:coarse)]:rounded-full"
+                  style={"background-image: url('#{URI.encode(url)}');"}
+                  aria-hidden="true"
+                />
+            {/case}
+          </span>
+          <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(@active?)]}>{@group_name}</span>
+          <span
+            :if={@preset_icon == "ph:lock-duotone"}
+            data-role="group_private"
+            class="-ml-1.5 shrink-0 flex items-center"
+            title={l("Private group")}
+          >
+            <#Icon iconify="ph:lock-simple-fill" class="size-3 text-subtle" />
+            <span class="sr-only">{l("Private group")}</span>
+          </span>
+          <span
+            :if={@new_activity?}
+            data-role="group-new-activity"
+            class="ml-auto size-2 shrink-0 rounded-full bg-primary"
+            title={l("New activity")}
+          >
+            <span class="sr-only">{l("New activity")}</span>
+          </span>
+        </LinkPatchLive>
+      </:parent>
+      <:summary>
         {!-- the hit area fills the row; the chip matches the 32px avatar --}
         <span class="flex size-8 items-center justify-center rounded-[5px] bg-fill [@media(pointer:coarse)]:bg-transparent group-hover/caret:bg-fill-strong group-focus-visible/caret:outline group-focus-visible/caret:outline-2 group-focus-visible/caret:outline-primary">
           <#Icon
@@ -108,42 +108,40 @@
             class="size-3 text-muted transition-transform group-open/sidebar-group:rotate-180"
           />
         </span>
-      </summary>
-      <ul data-role="sidebar-topics" class="sidebar-child-list">
-        <li :for={topic <- @topics} class="!block w-full min-w-0 !pl-11">
-          {!-- a patch link with the plain path, as the group's row above. Replaced: <LinkLive to={Bonfire.Classify.Web.GroupNavigation.link(topic.path, @group_return_to)} ...> --}
-          <LinkPatchLive
-            to={topic.path}
-            opts={[
-              id: @row_id <> "-topic-" <> topic.id,
-              title: topic.name,
-              "aria-current": if(topic.active?, do: "page", else: nil)
-            ]}
+      </:summary>
+      <:child :let={topic}>
+        {!-- a patch link with the plain path, as the group's row above. Replaced: <LinkLive to={Bonfire.Classify.Web.GroupNavigation.link(topic.path, @group_return_to)} ...> --}
+        <LinkPatchLive
+          to={topic.path}
+          opts={[
+            id: @row_id <> "-topic-" <> topic.id,
+            title: topic.name,
+            "aria-current": if(topic.active?, do: "page", else: nil)
+          ]}
+          class={[
+            "sidebar-child-link",
+            "font-bold text-base-content": topic.active?,
+            "text-muted": not topic.active?
+          ]}
+        >
+          <span class="min-w-0 truncate">{topic.name}</span>
+          {!-- the dot lines up with the group's, which sits left of the space the group row keeps for its ⋯ menu (the group link's right padding, less this link's own `px-3`). Was `class="ml-auto size-2 shrink-0 rounded-full bg-primary"`, at this row's edge --}
+          <span
+            :if={topic.new_activity?}
+            data-role="topic-new-activity"
             class={[
-              "sidebar-child-link",
-              "font-bold text-base-content": topic.active?,
-              "text-muted": not topic.active?
+              "ml-auto size-2 shrink-0 rounded-full bg-primary",
+              "mr-7",
+              "[@media(hover:none)]:mr-[4.25rem]": not @unpinned,
+              "!mr-[4.25rem]": @unpinned
             ]}
+            title={l("New activity")}
           >
-            <span class="min-w-0 truncate">{topic.name}</span>
-            {!-- the dot lines up with the group's, which sits left of the space the group row keeps for its ⋯ menu (the group link's right padding, less this link's own `px-3`). Was `class="ml-auto size-2 shrink-0 rounded-full bg-primary"`, at this row's edge --}
-            <span
-              :if={topic.new_activity?}
-              data-role="topic-new-activity"
-              class={[
-                "ml-auto size-2 shrink-0 rounded-full bg-primary",
-                "mr-7",
-                "[@media(hover:none)]:mr-[4.25rem]": not @unpinned,
-                "!mr-[4.25rem]": @unpinned
-              ]}
-              title={l("New activity")}
-            >
-              <span class="sr-only">{l("New activity")}</span>
-            </span>
-          </LinkPatchLive>
-        </li>
-      </ul>
-    </details>
+            <span class="sr-only">{l("New activity")}</span>
+          </span>
+        </LinkPatchLive>
+      </:child>
+    </Bonfire.UI.Common.SidebarChildLinks.sidebar_child_links>
     {!-- the trigger hides until the row is hovered so a long list stays quiet, but stays shown on touch screens, which can't hover --}
     <Dropdown
       id={@row_id <> "-menu"}

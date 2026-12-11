@@ -121,7 +121,8 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
       Settings.declare_and_get(
         [
           name: l("Fold group headers"),
-          description: l("In groups you joined, the banner and description start folded behind ⓘ."),
+          description:
+            l("In groups you joined, the banner and description start folded behind ⓘ."),
           scopes: [:user],
           type: :boolean
         ],

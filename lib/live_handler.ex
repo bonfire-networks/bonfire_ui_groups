@@ -452,7 +452,8 @@ defmodule Bonfire.UI.Groups.LiveHandler do
     group = e(assigns(socket), :frame_group, nil)
 
     if e(assigns(socket), :hero_shown?, false) and id(group) == group_id do
-      compact? = Bonfire.UI.Groups.GroupHeroLive.compact?(member?, current_user: current_user(socket))
+      compact? =
+        Bonfire.UI.Groups.GroupHeroLive.compact?(member?, current_user: current_user(socket))
 
       socket
       |> assign(:hero_compact?, compact?)

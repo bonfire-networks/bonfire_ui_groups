@@ -280,9 +280,10 @@ defmodule Bonfire.UI.Groups.GroupAccessGateTest do
     |> refute_has("[data-id=feed]")
     |> refute_has("[data-id=group]", text: "Restricted discussion")
     |> refute_has("#inline_composer_placeholder")
-    # a viewer who only previews the group gets no members pill and no total (the minimal header)
-    # |> assert_has("[data-id=group]", text: "1 member")
-    |> refute_has("[data-role=group-hero-members]")
+    # every viewer gets the full hero now, a preview viewer included, so the count is shown, without the feed or composer
+    # was: a viewer who only previews the group got the minimal header, with no members pill
+    # |> refute_has("[data-role=group-hero-members]")
+    |> assert_has("[data-role=group-hero-members]", text: "1 member")
 
     refute Bonfire.Classify.Categories.member?(member, group)
     assert Bonfire.Social.Graph.Follows.following?(member, group)
