@@ -23,24 +23,6 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     icon_active: "ph:users-three-fill"
   )
 
-  # declared here rather than beside "Who can create groups" in `Bonfire.UI.Groups.RuntimeConfig`, as a module declares one setting, and this is the page that reads it
-  declare_settings(:select, l("Groups page opens on"),
-    keys: [Bonfire.UI.Groups, :default_view],
-    options: [
-      automatic: l("Automatic"),
-      discover: l("Discover groups"),
-      feed_all: l("Latest activities from all known groups")
-    ],
-    default_value: :automatic,
-    description:
-      l(
-        "Automatic opens the latest updates from your groups if you joined any, and otherwise the groups to discover."
-      ),
-    scope: :user,
-    id: "groups_default_view",
-    label_name: l("Groups page opens on")
-  )
-
   @origins ~w(all local remote)
   @feed_views [:feed, :feed_all]
 
@@ -137,7 +119,23 @@ defmodule Bonfire.UI.Groups.ExploreLive do
 
   # the user's "Groups page opens on" setting, read from the settings loaded with the session, or else the automatic choice, from the joined group ids already held: the feed of a member's groups, the directory for everyone else. Neither asks the database
   defp default_view(socket) do
-    case Bonfire.Common.Settings.get([Bonfire.UI.Groups, :default_view], :automatic,
+    case Settings.declare_and_get(
+           [
+             name: l("Groups page opens on"),
+             description:
+               l(
+                 "Automatic opens the latest updates from your groups if you joined any, and otherwise the groups to discover."
+               ),
+             scopes: [:user, :instance],
+             type: {:enum, [:automatic, :discover, :feed_all]},
+             labels: %{
+               automatic: l("Automatic"),
+               discover: l("Discover groups"),
+               feed_all: l("Latest activities from all known groups")
+             }
+           ],
+           [Bonfire.UI.Groups, :default_view],
+           :automatic,
            current_user: current_user(socket)
          )
          |> to_string() do
