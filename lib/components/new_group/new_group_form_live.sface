@@ -5,7 +5,6 @@
     id="new_group_form"
     class="flex flex-col w-full gap-6"
     submit="Bonfire.UI.Groups:new"
-    action="Bonfire.UI.Groups:new"
     opts={autocomplete: "off"}
   >
     {!-- Intent framing --}
