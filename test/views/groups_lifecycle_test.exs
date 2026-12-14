@@ -289,7 +289,7 @@ defmodule Bonfire.UI.Groups.LiveHandlerTest do
       {:ok, view, html} = live(conn, "/settings/instance/bonfire_ui_groups")
 
       # the admin-only reorder list is present with both groups
-      assert html =~ "Sidebar order"
+      assert has_element?(view, "#sidebar_groups_order")
       assert html =~ "Order Group A"
       assert html =~ "Order Group B"
 

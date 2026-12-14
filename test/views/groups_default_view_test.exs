@@ -124,11 +124,7 @@ defmodule Bonfire.UI.Groups.GroupsDefaultViewTest do
     conn(user: ctx.loner, account: ctx.loner_account)
     |> visit("/settings/user/bonfire_ui_groups")
     |> assert_has("*", text: "Groups page opens on")
-    # radios, as an option's label is over 30 characters (`DeclaredSettingLive.enum_widget/1`); chosen within the row's form, which saves on change
-    |> PhoenixTest.within(
-      "form[data-scope='#{Bonfire.UI.Common.DeclaredSettingLive.dom_id([:bonfire_ui_groups, Bonfire.UI.Groups, :default_view])}']",
-      &PhoenixTest.choose(&1, "Latest activities from all known groups")
-    )
+    |> choose("Latest activities from all known groups")
 
     conn(user: ctx.loner, account: ctx.loner_account)
     |> visit("/groups")
