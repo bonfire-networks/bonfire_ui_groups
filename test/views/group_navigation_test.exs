@@ -27,6 +27,36 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     |> refute_has("details [data-role='sidebar-group']")
   end
 
+  # both buttons can be in the HTML, as Groups keeps its back button on desktop, so what phones show is read from the class
+  test "on phones the groups page offers the menu, and a post offers back" do
+    account = fake_account!()
+    me = fake_user!(account)
+
+    {:ok, post} =
+      Bonfire.Posts.publish(
+        current_user: me,
+        post_attrs: %{post_content: %{html_body: "a deeper page"}},
+        boundary: "public"
+      )
+
+    menu = "[data-role=page_header_menu] label[for=sidebar-drawer]"
+    back = "[data-role=page_header_back]"
+    back_hidden_on_phones = "#{back}[class~='max-lg:hidden']"
+
+    conn = conn(user: me, account: account)
+
+    conn
+    |> visit("/groups")
+    |> assert_has(menu)
+    |> assert_has(back_hidden_on_phones)
+
+    conn
+    |> visit("/post/#{id(post)}")
+    |> assert_has(back)
+    |> refute_has(back_hidden_on_phones)
+    |> refute_has(menu)
+  end
+
   # the sidebar lives in PersistentLive, not the page, and hears of pins from `Pins`
   test "the sidebar shows a group an admin pins to everyone's sidebar while it's open" do
     account = fake_account!()
