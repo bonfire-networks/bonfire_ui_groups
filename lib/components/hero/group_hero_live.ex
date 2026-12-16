@@ -120,6 +120,8 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
     variant(my_membership) == "member" and
       Settings.declare_and_get(
         [
+          category: :groups,
+          order: 2,
           name: l("Fold group headers"),
           description:
             l("In groups you joined, the banner and description start folded behind ⓘ."),

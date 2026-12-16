@@ -121,6 +121,8 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   defp default_view(socket) do
     case Settings.declare_and_get(
            [
+             category: :groups,
+             order: 1,
              name: l("Groups page opens on"),
              description:
                l(

@@ -6,6 +6,14 @@ defmodule Bonfire.UI.Groups.SidebarGroupsOrderLive do
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
+  Bonfire.Common.Settings.declare_settings_category(:features_groups,
+    name: l("Pinned groups"),
+    parent: :features,
+    link: "/settings/instance/bonfire_ui_groups",
+    scopes: [:instance],
+    order: 2
+  )
+
   declare_settings_component("Sidebar order",
     icon: "ph:list-bullets-duotone",
     description: "Order and remove the groups pinned to everyone's sidebar.",

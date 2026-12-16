@@ -57,6 +57,23 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     |> refute_has(menu)
   end
 
+  # with no sidebar there is no drawer for the menu button to open
+  test "a page without a sidebar offers back instead of the menu" do
+    account = fake_account!()
+    conn = conn(user: fake_user!(account), account: account)
+
+    # the preview panel has a back button of its own
+    header = "[data-role=page_header_bar]"
+
+    for path <- ["/rules", "/write", "/styleguide"] do
+      conn
+      |> visit(path)
+      |> assert_has("#{header} [data-role=page_header_back]")
+      |> refute_has("#{header} [data-role=page_header_back][class~='max-lg:hidden']")
+      |> refute_has("#{header} [data-role=page_header_menu]")
+    end
+  end
+
   # the sidebar lives in PersistentLive, not the page, and hears of pins from `Pins`
   test "the sidebar shows a group an admin pins to everyone's sidebar while it's open" do
     account = fake_account!()
