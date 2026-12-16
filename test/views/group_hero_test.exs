@@ -66,6 +66,22 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> refute_has(@member)
     end
 
+    test "the username is shown without the instance when the instance does not federate", %{group: group} do
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} [data-role=group-address]")
+
+      Process.put(:federating, false)
+
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} [data-role=group-username]",
+        text: group.character.username,
+        exact: true
+      )
+      |> refute_has("#{@hero} [data-role=group-address]")
+    end
+
     test "the address is shown in full, with no prefix, and copies in three forms", %{
       group: group
     } do

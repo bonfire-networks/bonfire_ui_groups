@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupBanUITest do
   @moduledoc """
-  A group's moderators keeping someone out of the group, from where they meet them: a reported post on the group's moderation page, and the group's members list. Both show the person's ghost, silence and block buttons (`Bonfire.UI.Boundaries.BlockMenuButtonsLive` given the group as `scope`), and each of those, as well as acting for oneself, offers the same action "in the group" (silenced: no posting, replying or reacting there, still reading; ghosted: not seeing it either; blocked: both), and lifting it again. It is `Blocks.block/3` with `on_behalf_of: group`, so only someone who may moderate the group (`:mediate`) is offered it.
+  A group's moderators keeping someone out of the group, from where they meet them: a reported post on the group's moderation page, and the group's members list. Both open the dialog to limit or block the person (`Bonfire.UI.Boundaries.BlockMenuButtonsLive` given the group as `scope`), where each of silence, ghost and block, as well as acting for oneself, offers the same action "in the group" (silenced: no posting, replying or reacting there, still reading; ghosted: not seeing it either; blocked: both), and lifting it again. It is `Blocks.block/3` with `on_behalf_of: group`, so only someone who may moderate the group (`:mediate`) is offered it.
   """
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
@@ -59,8 +59,7 @@ defmodule Bonfire.UI.Groups.GroupBanUITest do
     conn(user: moderator, account: moderator_account)
     |> visit("/group/#{group.character.username}/settings/moderation")
     |> wait_async()
-    |> click_button("[data-role=open_modal]", "Silence Troublesome Author")
-    # |> open_browser()
+    |> click_button("[data-role=open_modal]", "Block or unblock Troublesome Author")
     |> click_button("[data-role=block_from_group]", "Silence in the group")
 
     # silenced: can't reply in the group
@@ -84,38 +83,40 @@ defmodule Bonfire.UI.Groups.GroupBanUITest do
     conn(user: moderator, account: moderator_account)
     |> visit("/group/#{group.character.username}/settings/moderation")
     |> wait_async()
-    |> click_button("[data-role=open_modal]", "Ghost Troublesome Author")
-    |> assert_has("[data-role=group_block] [data-role=also_unfollow_and_notify]")
-    |> assert_has("[data-role=group_block]", text: "Nothing is sent to other instances")
-    |> assert_has("[data-role=group_block]", text: "stops sending them its posts")
-    |> refute_has("[data-role=group_block]", text: "Tell other instances too")
+    |> click_button("[data-role=open_modal]", "Block or unblock Troublesome Author")
+    |> within("[data-limit-moderator=ghost]", fn session ->
+      session
+      |> assert_has("[data-role=group_block] [data-role=also_unfollow_and_notify]")
+      |> assert_has("[data-role=group_block]", text: "Nothing is sent to other instances")
+      |> assert_has("[data-role=group_block]", text: "stops sending them its posts")
+      |> refute_has("[data-role=group_block]", text: "Tell other instances too")
+    end)
   end
 
   # A block includes a ghost, so its box also removes the person from the group's followers and says so. A silence keeps the follow, so its box must not
-  # each with the menu item's visible label: the flags menu doesn't load the block state, so its Block item reads "Block or unblock …"
-  # for {type, ghosts?} <- [{"Silence", false}, {"Block", true}] do
-  for {type, button_label, ghosts?} <- [
-        {"Silence", "Silence", false},
-        {"Block", "Block or unblock", true}
-      ] do
+  for {type, ghosts?} <- [{"silence", false}, {"block", true}] do
     test "the #{type} form in the group offers to tell other instances, and #{if ghosts?, do: "says it removes them from the followers", else: "does not mention ghosting"}",
          %{moderator: moderator, moderator_account: moderator_account, group: group} do
-      session =
-        conn(user: moderator, account: moderator_account)
-        |> visit("/group/#{group.character.username}/settings/moderation")
-        |> wait_async()
-        # |> click_button("[data-role=open_modal]", "#{unquote(type)} Troublesome Author")
-        |> click_button("[data-role=open_modal]", "#{unquote(button_label)} Troublesome Author")
-        |> assert_has("[data-role=group_block] [data-role=also_unfollow_and_notify]")
-        |> assert_has("[data-role=group_block]", text: "Tell other instances too")
-        |> refute_has("[data-role=group_block]", text: "Nothing is sent to other instances")
+      conn(user: moderator, account: moderator_account)
+      |> visit("/group/#{group.character.username}/settings/moderation")
+      |> wait_async()
+      # the flags menu doesn't load the block state, so its item reads "Block or unblock …"
+      |> click_button("[data-role=open_modal]", "Block or unblock Troublesome Author")
+      |> within("[data-limit-moderator=#{unquote(type)}]", fn session ->
+        session =
+          session
+          |> assert_has("[data-role=group_block] [data-role=also_unfollow_and_notify]")
+          |> assert_has("[data-role=group_block]", text: "Tell other instances too")
+          |> refute_has("[data-role=group_block]", text: "Nothing is sent to other instances")
 
-      if unquote(ghosts?) do
-        assert_has(session, "[data-role=group_block]", text: "Ghosting also removes")
-      else
-        refute_has(session, "[data-role=group_block]", text: "Ghosting also removes")
-        refute_has(session, "[data-role=group_block]", text: "a follow the ghost removed")
-      end
+        if unquote(ghosts?) do
+          assert_has(session, "[data-role=group_block]", text: "Ghosting also removes")
+        else
+          session
+          |> refute_has("[data-role=group_block]", text: "Ghosting also removes")
+          |> refute_has("[data-role=group_block]", text: "a follow the ghost removed")
+        end
+      end)
     end
   end
 
@@ -138,7 +139,7 @@ defmodule Bonfire.UI.Groups.GroupBanUITest do
     |> visit("/group/#{group.character.username}/members")
     |> wait_async()
     |> within("#directory-member-#{author.id}", fn session ->
-      click_button(session, "[data-role=open_modal]", "Silence Troublesome Author")
+      click_button(session, "[data-role=open_modal]", "Limit or block")
     end)
     |> click_button("[data-role=unblock_from_group]", "Unsilence in the group")
 
@@ -159,14 +160,14 @@ defmodule Bonfire.UI.Groups.GroupBanUITest do
     |> visit("/group/#{group.character.username}/members")
     |> wait_async()
     |> within("#directory-member-#{author.id}", fn session ->
-      assert_has(session, "[data-role=open_modal]", text: "Silence Troublesome Author")
+      assert_has(session, "[data-role=block_modal]", text: "Limit or block")
     end)
 
     conn(user: member, account: member_account)
     |> visit("/group/#{group.character.username}/members")
     |> wait_async()
     |> within("#directory-member-#{author.id}", fn session ->
-      refute_has(session, "[data-role=open_modal]", text: "Silence Troublesome Author")
+      refute_has(session, "[data-role=block_modal]", text: "Limit or block")
     end)
   end
 
