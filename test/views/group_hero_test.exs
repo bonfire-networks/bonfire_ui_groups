@@ -66,7 +66,9 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> refute_has(@member)
     end
 
-    test "the username is shown without the instance when the instance does not federate", %{group: group} do
+    test "the username is shown without the instance when the instance does not federate", %{
+      group: group
+    } do
       conn()
       |> get_conn_render(group_path(group))
       |> assert_has("#{@hero} [data-role=group-address]")

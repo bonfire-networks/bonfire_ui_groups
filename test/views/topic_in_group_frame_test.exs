@@ -96,6 +96,12 @@ defmodule Bonfire.UI.Groups.TopicInGroupFrameTest do
     @hero "[data-id=group_hero]"
     @topic_info "[data-role=group-topic-info]"
 
+    # the hero shows the full address only when the instance federates
+    setup do
+      Process.put(:federating, true)
+      :ok
+    end
+
     # no prefix is shown, and the copy entries add `!` or `@`
     defp address(thing), do: Bonfire.Me.Characters.display_username(thing, true, nil, "")
 
