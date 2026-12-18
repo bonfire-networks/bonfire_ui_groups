@@ -5,50 +5,89 @@
     data-role="sidebar-groups"
     class="relative w-full min-w-0 overflow-hidden mt-2 px-0 nav-gutter"
   >
-    <div class="flex items-center justify-between min-h-10 lg:min-h-9 pl-4">
-      {!-- the label is the link to all groups; the chevron says so without a second icon competing with "+" --}
-      <LinkLive
-        to="/groups"
-        label={l("All groups")}
-        class="inline-flex items-center gap-0.5 -ml-1 px-1 min-h-8 rounded-selector nav-section-label text-muted hover:text-base-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-9"
-      >
-        {l("Groups")}
-        <#Icon iconify="carbon:chevron-right" class="size-3.5 ml-[2px] mt-[2px]" />
-      </LinkLive>
-      <Bonfire.UI.Groups.NewGroupLive
-        id="sidebar_new_group"
-        parent_id="sidebar"
-        open_btn_wrapper_class="flex"
-      >
-        <:open_btn>
-          <span class="flex size-8 items-center justify-center rounded-selector text-muted hover:bg-fill hover:text-base-content [@media(pointer:coarse)]:size-9">
-            <#Icon iconify="ph:plus-bold" class="size-3.5" />
-          </span>
-        </:open_btn>
-      </Bonfire.UI.Groups.NewGroupLive>
-    </div>
+    {#case group_rows(@categories)}
+      {#match rows}
+        <div class="flex items-center justify-between min-h-10 lg:min-h-9 pl-4">
+          {!-- the label is the link to all groups, as the compass beside "+" is --}
+          <LinkLive
+            to="/groups"
+            label={l("All groups")}
+            class="inline-flex items-center gap-1.5 -ml-1 px-1 min-h-8 rounded-selector text-xs font-bold text-muted hover:text-base-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-9"
+          >
+            {l("Your groups")}
+            <span :if={rows != []} data-role="sidebar-groups-count" class="font-medium text-subtle">{length(rows)}</span>
+          </LinkLive>
+          <div class="flex gap-0.5">
+            <LinkLive
+              to="/groups"
+              label={l("All groups")}
+              opts={[title: l("All groups"), "data-role": "sidebar-groups-explore"]}
+              class="flex size-8 items-center justify-center rounded-selector text-muted hover:bg-fill hover:text-base-content focus-ring [@media(pointer:coarse)]:size-9"
+            >
+              <#Icon iconify="ph:compass" class="size-4" />
+            </LinkLive>
+            <Bonfire.UI.Groups.NewGroupLive
+              id="sidebar_new_group"
+              parent_id="sidebar"
+              open_btn_wrapper_class="flex"
+            >
+              <:open_btn>
+                <span class="flex size-8 items-center justify-center rounded-selector text-muted hover:bg-fill hover:text-base-content [@media(pointer:coarse)]:size-9">
+                  <#Icon iconify="ph:plus-bold" class="size-3.5" />
+                </span>
+              </:open_btn>
+            </Bonfire.UI.Groups.NewGroupLive>
+          </div>
+        </div>
 
-    <ul class="menu p-0 w-full gap-0">
-      {!-- the rows are patch links with the plain path, so they need no entry page. Replaced: group_return_to={@group_return_to} --}
-      <Bonfire.UI.Groups.SidebarGroupLive
-        :for={{%{type: :group} = category, children} <- e(@categories, [])}
-        category={category}
-        children={children}
-        parent_id={@id}
-        preset_icon={e(@group_icons, id(category), nil)}
-        instance_pinned={MapSet.member?(@instance_pinned_ids, id(category))}
-        unpinned={MapSet.member?(@unpinned_ids, id(category))}
-        new_activity_ids={@new_activity_ids}
-        my_membership={Map.get(@my_memberships, id(category), false)}
-        join_mode={Map.get(@join_modes, id(category))}
-        current_path={@current_path}
-      />
-      {!-- <li>
-        <LinkLive to="/groups" class="flex items-center !gap-2 !px-3 py-1.5 text-muted">
-          <#Icon iconify="ph:compass" class="size-5 shrink-0 text-muted" />
-          <span class="text-base font-normal">{l("All groups")}</span>
-        </LinkLive>
-      </li> --}
-    </ul>
+        {#if rows == []}
+          {!-- before the first join the sidebar says what will show here --}
+          <div
+            data-role="sidebar-groups-empty"
+            class="ml-2 lg:ml-4 mt-1 mb-2 rounded-box border border-dashed border-divider p-3 type-caption text-muted"
+          >
+            <p class="font-bold text-base-content">{l("Your groups show up here")}</p>
+            <p>{l("Join a group or start one, and it stays one click away.")}</p>
+            <LinkLive
+              to="/groups"
+              class="btn btn-sm btn-ghost mt-2 gap-1.5 rounded-field bg-fill-strong font-medium"
+            >
+              <#Icon iconify="ph:compass" class="size-4" />
+              {l("Find groups")}
+            </LinkLive>
+          </div>
+        {#else}
+          {#case split_rows(rows, @new_activity_ids, &active_link?(@current_path, path(&1)))}
+            {#match {shown, folded, folded_new, open?}}
+              <ul class="menu p-0 w-full gap-0.5">
+                {!-- the rows are patch links with the plain path, so they need no entry page. Replaced: group_return_to={@group_return_to} --}
+                <Bonfire.UI.Groups.SidebarGroupLive :for={row <- shown} {...row_props(assigns, row)} />
+              </ul>
+              {!-- past five rows the rest fold away; open when the current page is one of them --}
+              <details
+                :if={folded != []}
+                id={"#{@id}-more"}
+                data-role="sidebar-groups-more"
+                open={open?}
+                class="group/more"
+              >
+                <summary class="flex list-none items-center gap-2 min-h-10 lg:min-h-9 pl-4 pr-2 rounded-selector type-caption text-muted cursor-pointer hover:bg-fill hover:text-base-content focus-ring [&::-webkit-details-marker]:hidden">
+                  <#Icon
+                    iconify="ph:caret-down-bold"
+                    class="size-3 transition-transform group-open/more:rotate-180"
+                  />
+                  <span class="group-open/more:hidden">
+                    {lp("Show %{count} more", "Show %{count} more", length(folded), count: length(folded))}
+                    <span :if={folded_new > 0} class="font-bold text-base-content">· {lp("%{count} new", "%{count} new", folded_new, count: folded_new)}</span>
+                  </span>
+                  <span class="hidden group-open/more:inline">{l("Show less")}</span>
+                </summary>
+                <ul class="menu p-0 w-full gap-0.5">
+                  <Bonfire.UI.Groups.SidebarGroupLive :for={row <- folded} {...row_props(assigns, row)} />
+                </ul>
+              </details>
+          {/case}
+        {/if}
+    {/case}
   </div>
 </div>

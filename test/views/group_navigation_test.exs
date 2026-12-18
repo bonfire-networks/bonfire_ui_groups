@@ -2,6 +2,7 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
   doctest Bonfire.Classify.Web.GroupNavigation
+  doctest Bonfire.UI.Groups.SidebarGroupsLive, only: [split_rows: 3], import: true
 
   test "sidebar always shows the groups section and its group links" do
     account = fake_account!()
@@ -21,10 +22,38 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     |> visit("/group/#{group.character.username}")
     |> assert_has("#{section} [data-role='sidebar-group']", timeout: 1_000)
     # the section's heading is the link to all groups (it replaced an "All groups" item)
-    |> assert_has("#{section} a[href='/groups']", text: "Groups", count: 1)
+    |> assert_has("#{section} a[href='/groups']", text: "Your groups", count: 1)
+    # and the compass beside "+" (the prototype's header)
+    |> assert_has("#{section} [data-role='sidebar-groups-explore'][href='/groups']")
     |> assert_has("#{section} [data-role='group_tile']")
-    # no collapse toggle: the group rows aren't inside a <details>
+    # one group: nothing is folded under "Show n more", so no row is inside a <details>
     |> refute_has("details [data-role='sidebar-group']")
+  end
+
+  test "past five groups, the rest fold under \"Show n more\"" do
+    account = fake_account!()
+    me = fake_user!(account)
+
+    for _ <- 1..7 do
+      group =
+        Bonfire.Classify.Simulate.fake_group!(me, %{
+          membership: "local:members",
+          visibility: "nonfederated",
+          participation: "local:contributors"
+        })
+
+      {:ok, _} = Bonfire.Social.Pins.pin(me, group, nil, to_feeds: [])
+    end
+
+    section = "[data-role='sidebar-groups']"
+    folded = "#{section} [data-role='sidebar-groups-more']"
+
+    conn(user: me, account: account)
+    |> visit("/feed")
+    |> assert_has("#{section} > ul [data-role='sidebar-group']", count: 5, timeout: 1_000)
+    |> assert_has("#{folded} [data-role='sidebar-group']", count: 2)
+    |> assert_has("#{folded} summary", text: "Show 2 more")
+    |> assert_has("#{section} [data-role='sidebar-groups-count']", text: "7")
   end
 
   # both buttons can be in the HTML, as Groups keeps its back button on desktop, so what phones show is read from the class

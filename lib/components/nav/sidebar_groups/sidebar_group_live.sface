@@ -80,7 +80,11 @@
                 />
             {/case}
           </span>
-          <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(@active?)]}>{@group_name}</span>
+          {!-- a group with new posts reads bold, as the current one does --}
+          <span class={[
+            "nav-label",
+            Bonfire.UI.Common.LinkWidgetLive.active_label_class(@active? or @new_activity?)
+          ]}>{@group_name}</span>
           <span
             :if={@preset_icon == "ph:lock-duotone"}
             data-role="group_private"
