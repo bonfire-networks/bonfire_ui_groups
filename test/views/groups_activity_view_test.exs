@@ -127,7 +127,6 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> assert_has("[data-id=feed] article", text: "A post in the joined group")
     |> click_button("[data-role=open_modal]", "More filters")
     |> click_button("[data-toggle='boost'] button", "Hide")
-    |> click_button("Apply filters")
     |> wait_async()
     |> refute_has("[data-id=feed] article", text: "A post in the joined group")
   end
@@ -333,7 +332,6 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
           |> assert_has("[data-id=feed] article", text: @remote_post)
           |> click_button("[data-role=open_modal]", "More filters")
           |> click_button("#{@origin_scope} [role=radio]", unquote(label))
-          |> click_button("Apply filters")
           |> wait_async()
           |> assert_has("[data-id=feed] article", text: unquote(shown))
           |> refute_has("[data-id=feed] article", text: unquote(hidden))

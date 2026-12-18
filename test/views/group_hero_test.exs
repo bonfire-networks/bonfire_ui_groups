@@ -80,6 +80,13 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
         exact: true
       )
       |> refute_has("#{@hero} [data-role=group-address]")
+
+      # manual mode still federates
+      Process.put(:federating, :manual)
+
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} [data-role=group-address]")
     end
 
     test "the address is shown in full, with no prefix, and copies in three forms", %{
