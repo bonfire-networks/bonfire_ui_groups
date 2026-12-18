@@ -57,36 +57,22 @@
             </LinkLive>
           </div>
         {#else}
-          {#case split_rows(rows, @new_activity_ids, &active_link?(@current_path, path(&1)))}
-            {#match {shown, folded, folded_new, open?}}
-              <ul class="menu p-0 w-full gap-0.5">
-                {!-- the rows are patch links with the plain path, so they need no entry page. Replaced: group_return_to={@group_return_to} --}
-                <Bonfire.UI.Groups.SidebarGroupLive :for={row <- shown} {...row_props(assigns, row)} />
-              </ul>
-              {!-- past five rows the rest fold away; open when the current page is one of them --}
-              <details
-                :if={folded != []}
-                id={"#{@id}-more"}
-                data-role="sidebar-groups-more"
-                open={open?}
-                class="group/more"
-              >
-                <summary class="flex list-none items-center gap-2 min-h-10 lg:min-h-9 pl-4 pr-2 rounded-selector type-caption text-muted cursor-pointer hover:bg-fill hover:text-base-content focus-ring [&::-webkit-details-marker]:hidden">
-                  <#Icon
-                    iconify="ph:caret-down-bold"
-                    class="size-3 transition-transform group-open/more:rotate-180"
-                  />
-                  <span class="group-open/more:hidden">
-                    {lp("Show %{count} more", "Show %{count} more", length(folded), count: length(folded))}
-                    <span :if={folded_new > 0} class="font-bold text-base-content">· {lp("%{count} new", "%{count} new", folded_new, count: folded_new)}</span>
-                  </span>
-                  <span class="hidden group-open/more:inline">{l("Show less")}</span>
-                </summary>
-                <ul class="menu p-0 w-full gap-0.5">
-                  <Bonfire.UI.Groups.SidebarGroupLive :for={row <- folded} {...row_props(assigns, row)} />
-                </ul>
-              </details>
-          {/case}
+          <ul class="menu p-0 w-full gap-0.5">
+            {!-- the rows are patch links with the plain path, so they need no entry page. Replaced: group_return_to={@group_return_to} --}
+            <Bonfire.UI.Groups.SidebarGroupLive
+              :for={{category, children} <- rows}
+              category={category}
+              children={children}
+              parent_id={@id}
+              preset_icon={e(@group_icons, id(category), nil)}
+              instance_pinned={MapSet.member?(@instance_pinned_ids, id(category))}
+              unpinned={MapSet.member?(@unpinned_ids, id(category))}
+              new_activity_ids={@new_activity_ids}
+              my_membership={Map.get(@my_memberships, id(category), false)}
+              join_mode={Map.get(@join_modes, id(category))}
+              current_path={@current_path}
+            />
+          </ul>
         {/if}
     {/case}
   </div>

@@ -2,7 +2,6 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
   doctest Bonfire.Classify.Web.GroupNavigation
-  doctest Bonfire.UI.Groups.SidebarGroupsLive, only: [split_rows: 3], import: true
 
   test "sidebar always shows the groups section and its group links" do
     account = fake_account!()
@@ -26,11 +25,11 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     # and the compass beside "+" (the prototype's header)
     |> assert_has("#{section} [data-role='sidebar-groups-explore'][href='/groups']")
     |> assert_has("#{section} [data-role='group_tile']")
-    # one group: nothing is folded under "Show n more", so no row is inside a <details>
+    # no collapse toggle: the group rows aren't inside a <details>
     |> refute_has("details [data-role='sidebar-group']")
   end
 
-  test "past five groups, the rest fold under \"Show n more\"" do
+  test "every pinned group is listed, none folded away" do
     account = fake_account!()
     me = fake_user!(account)
 
@@ -46,13 +45,11 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     end
 
     section = "[data-role='sidebar-groups']"
-    folded = "#{section} [data-role='sidebar-groups-more']"
 
     conn(user: me, account: account)
     |> visit("/feed")
-    |> assert_has("#{section} > ul [data-role='sidebar-group']", count: 5, timeout: 1_000)
-    |> assert_has("#{folded} [data-role='sidebar-group']", count: 2)
-    |> assert_has("#{folded} summary", text: "Show 2 more")
+    |> assert_has("#{section} > ul [data-role='sidebar-group']", count: 7, timeout: 1_000)
+    |> refute_has("#{section} details [data-role='sidebar-group']")
     |> assert_has("#{section} [data-role='sidebar-groups-count']", text: "7")
   end
 

@@ -12,49 +12,6 @@ defmodule Bonfire.UI.Groups.SidebarGroupsLive do
 
   def active_link?(_, _), do: false
 
-  @shown_rows 5
-
-  @doc """
-  Splits the sidebar's groups into the first rows shown and the rest, folded under "Show n more": `{shown, folded, folded_new, open?}`, where `folded_new` counts folded groups with new posts (on the group or one of its topics) and `open?` whether the current page is one of the folded groups, so its row isn't hidden. New posts move a group to the top, so folded ones rarely have them.
-
-      iex> rows = for i <- 1..7, do: {%{id: "g\#{i}"}, []}
-      iex> {shown, folded, folded_new, open?} = split_rows(rows, MapSet.new(["g7"]), fn _ -> false end)
-      iex> {length(shown), length(folded), folded_new, open?}
-      {5, 2, 1, false}
-      iex> split_rows(rows, MapSet.new(), &(&1.id == "g6")) |> elem(3)
-      true
-      iex> split_rows([], MapSet.new(), fn _ -> false end)
-      {[], [], 0, false}
-  """
-  def split_rows(rows, new_activity_ids, active_row?) do
-    {shown, folded} = Enum.split(rows, @shown_rows)
-
-    folded_new =
-      Enum.count(folded, fn {group, children} ->
-        Enum.any?([group | Enum.map(children, &elem(&1, 0))], fn row ->
-          MapSet.member?(new_activity_ids, row.id)
-        end)
-      end)
-
-    {shown, folded, folded_new, Enum.any?(folded, fn {group, _} -> active_row?.(group) end)}
-  end
-
-  @doc "The props of one `SidebarGroupLive` row, so the shown and the folded lists render rows the same way."
-  def row_props(assigns, {category, children}) do
-    [
-      category: category,
-      children: children,
-      parent_id: assigns.id,
-      preset_icon: e(assigns.group_icons, id(category), nil),
-      instance_pinned: MapSet.member?(assigns.instance_pinned_ids, id(category)),
-      unpinned: MapSet.member?(assigns.unpinned_ids, id(category)),
-      new_activity_ids: assigns.new_activity_ids,
-      my_membership: Map.get(assigns.my_memberships, id(category), false),
-      join_mode: Map.get(assigns.join_modes, id(category)),
-      current_path: assigns.current_path
-    ]
-  end
-
   @doc "The group rows of the pinned tree, which is what the sidebar lists."
   def group_rows(categories),
     do: for({%{type: :group}, _children} = row <- categories || [], do: row)
