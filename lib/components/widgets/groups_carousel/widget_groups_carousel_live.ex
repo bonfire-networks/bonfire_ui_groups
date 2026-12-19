@@ -50,7 +50,11 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
     Cache.maybe_apply_cached(
       &Bonfire.UI.Groups.ExploreLive.list_groups_with_previews/2,
       [nil, [limit: @limit, topics: false, local: true, faces: true]],
-      Keyword.put_new(opts, :expire, @guest_cache_ttl)
+      opts
+      |> Keyword.put_new(:expire, @guest_cache_ttl)
+      # a failed load shows no groups (the widget hides), instead of taking the page down
+      |> Keyword.put(:guard, true)
+      |> Keyword.put(:fallback, {[], %{}})
     )
   end
 end
