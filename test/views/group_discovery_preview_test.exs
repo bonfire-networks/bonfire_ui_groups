@@ -291,23 +291,43 @@ defmodule Bonfire.UI.Groups.GroupDiscoveryPreviewTest do
     |> visit("/groups/discover")
     |> refute_has("#group-preview-#{id(archived)}")
     |> fill_in("Search groups", with: "garden")
-    |> choose("Joined")
+    |> click_link("#group-filters-menu a", "Joined groups")
     |> assert_has("#group-joined-grid #group-preview-#{id(joined)}")
     |> fill_in("Search groups", with: "missing")
     |> fill_in("Search groups", with: "")
-    |> assert_has("#group-view-joined[checked]")
+    |> assert_path("/groups/joined")
     |> assert_has("#group-preview-#{id(joined)}")
-    |> choose("Archived")
+    |> click_link("#group-filters-menu a", "Archived groups")
     |> assert_has("a", text: "Archived garden")
     |> refute_has("#group-preview-#{id(joined)}")
     |> fill_in("Search groups", with: "missing")
     |> refute_has("a", text: "Archived garden")
     |> fill_in("Search groups", with: "")
     |> assert_has("a", text: "Archived garden")
-    |> assert_has("#group-view-archived[checked]")
-    |> choose("Discover")
-    |> assert_has("#group-preview-#{id(joined)}")
-    |> refute_has("#group-preview-#{id(archived)}")
+    |> assert_path("/groups/archived")
+  end
+
+  test "a filter that is set shows as a chip, which removes it and keeps the others", %{
+    account: account,
+    me: me
+  } do
+    group = create_group(me, "Chip garden", "local:members")
+    card = "#group-preview-#{id(group)}"
+
+    conn(user: me, account: account)
+    |> visit("/groups/discover")
+    |> refute_has("#group-active-filters")
+    |> choose("This instance")
+    |> choose("By request")
+    |> assert_has("#group-active-filter-origin", text: "This instance")
+    |> assert_has("#group-active-filter-join_filter", text: "By request")
+    |> refute_has(card)
+    |> click_link("#group-active-filter-join_filter", "By request")
+    |> assert_has(card)
+    |> assert_has("#group-active-filter-origin", text: "This instance")
+    |> click_link("#group-active-filter-origin", "This instance")
+    |> refute_has("#group-active-filters")
+    |> assert_has(card)
   end
 
   test "clear filters resets the search without leaving Joined", %{account: account, me: me} do
@@ -317,7 +337,7 @@ defmodule Bonfire.UI.Groups.GroupDiscoveryPreviewTest do
     |> visit("/groups/joined")
     |> fill_in("Search groups", with: "missing")
     |> click_link("Clear filters")
-    |> assert_has("#group-view-joined[checked]")
+    |> assert_path("/groups/joined")
     |> assert_has("#group-discovery-search:not([value]), #group-discovery-search[value='']")
     |> assert_has("#group-preview-#{id(group)}")
   end

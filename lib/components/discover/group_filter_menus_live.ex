@@ -1,10 +1,21 @@
 defmodule Bonfire.UI.Groups.GroupFilterMenusLive do
-  @moduledoc "The filter menus of the /groups form (`Bonfire.UI.Groups.GroupFiltersLive.menus/1`), which sit beside the search box on the directory views and at the end of the view tabs on the feed views."
+  @moduledoc "The filter menu of the /groups directory, with the links to the Joined and Archived pages."
   use Bonfire.UI.Common.Web, :stateless_component
 
-  @doc "`{field, id, icon, options, value, default_value, legend}` for each menu, from `Bonfire.UI.Groups.GroupFiltersLive.menus/1`"
+  @doc "From `Bonfire.UI.Groups.GroupFiltersLive.menus/1`"
   prop menus, :list, default: []
-  @doc "The /groups filters form, which names each menu's radios"
+  @doc "The /groups filters form"
   prop form, :any, required: true
-  prop class, :css_class, default: "flex items-center gap-1"
+  @doc "The page showing, whose own link is left out"
+  prop view, :atom, default: :discover
+
+  @doc "True when any group of options isn't at its default."
+  def filtered?(menus),
+    do: Enum.any?(menus, fn {_, _, _, value, default, _} -> value != default end)
+
+  @doc "The other directory pages, as `{view, label}`."
+  def pages(view) do
+    [{:joined, l("Joined groups")}, {:archived, l("Archived groups")}]
+    |> Enum.reject(fn {page, _} -> page == view end)
+  end
 end

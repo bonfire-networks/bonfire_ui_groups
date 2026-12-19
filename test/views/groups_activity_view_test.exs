@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
   @moduledoc """
-  Each /groups route renders its view: the directory views (`/groups/discover`, `/groups/joined`, `/groups/archived`) list groups, and the feed views (`/groups/feed`, `/groups/feed/all`) show what is published in them. A two-link switch, "Groups" and "Latest updates", moves between a directory view and its feed.
+  Each /groups route renders its view: the directory views (`/groups/discover`, `/groups/joined`, `/groups/archived`) list groups, and the feed views (`/groups/feed`, `/groups/feed/all`) show what is published in them. The "Groups page opens on" setting picks the home view, which is titled "Groups" and has a button to the other one; the other has its own title and a back arrow. Above the feed, a tile per joined group keeps only its posts.
 
   The feeds' queries are covered in `Bonfire.Classify.GroupFeedPresetsTest`, and `/feed/my_groups` in `Bonfire.UI.Groups.GroupFeedPresetsUITest`; this is what a reader of /groups sees.
   """
@@ -42,7 +42,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     %{account: account, me: me, group_a: group_a, group_b: group_b}
   end
 
-  test "/groups/discover shows every group's card, and Latest updates goes to its feed", %{
+  test "/groups/discover shows every group's card, and leads back to the updates", %{
     account: account,
     me: me,
     group_a: group_a,
@@ -53,8 +53,11 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> assert_has("#group-preview-#{id(group_a)}")
     |> assert_has("#group-preview-#{id(group_b)}")
     |> refute_has("[data-role=published_in]")
-    |> click_link("#group-mode-switch a", "Latest updates")
-    |> assert_path("/groups/feed/all")
+    |> assert_has("[data-role=page_title]", text: "Directory")
+    |> refute_has("#groups-view-link")
+    |> click_link("[data-role=page_header_bar] [data-role=page_header_back] a", "")
+    |> assert_path("/groups")
+    |> assert_has("[data-role=page_title]", text: "Groups")
   end
 
   test "/groups/feed/all shows posts from every group, with the group they are in", %{
@@ -79,7 +82,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> refute_has("[data-id=feed] article", text: "A post in the other group")
   end
 
-  test "/groups/joined shows my groups' cards and pairs with /groups/feed", %{
+  test "/groups/joined shows my groups' cards only", %{
     account: account,
     me: me,
     group_a: group_a,
@@ -89,34 +92,206 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> visit("/groups/joined")
     |> assert_has("#group-preview-#{id(group_a)}")
     |> refute_has("#group-preview-#{id(group_b)}")
-    |> click_link("#group-mode-switch a", "Latest updates")
-    |> assert_path("/groups/feed")
-    |> refute_has("#group-mode-switch a", text: "Groups")
-    |> click_link("#group-mode-switch a", "Directory")
-    |> assert_path("/groups/joined")
+    |> assert_has("[data-role=page_title]", text: "Joined groups")
   end
 
-  test "a view keeps the mode", %{account: account, me: me} do
-    conn(user: me, account: account)
-    |> visit("/groups/feed/all")
-    |> choose("Joined")
-    |> assert_path("/groups/feed")
-
+  test "the filter menu links to the joined and the archived groups", %{account: account, me: me} do
     conn(user: me, account: account)
     |> visit("/groups/discover")
-    |> choose("Joined")
+    |> click_link("#group-filters-menu a", "Joined groups")
     |> assert_path("/groups/joined")
-    |> assert_has("#group-view-joined[checked]")
+    |> refute_has("#group-page-joined")
+    |> click_link("#group-filters-menu a", "Archived groups")
+    |> assert_path("/groups/archived")
+    |> assert_has("[data-role=page_title]", text: "Archived groups")
+    |> assert_has("a", text: "Archived Activity Group")
   end
 
-  test "/groups/archived lists archived groups, with no Latest updates link", %{
+  describe "the home view" do
+    test "a member's is the updates, with a button to the directory", %{account: account, me: me} do
+      conn(user: me, account: account)
+      |> visit("/groups")
+      |> assert_has("[data-role=page_title]", text: "Groups")
+      |> refute_has("[data-role=page_header_bar] [data-role=page_header_back]")
+      |> assert_has("#groups-create-header", text: "New group")
+      |> click_link("#groups-view-link", "Directory")
+      |> assert_path("/groups/discover")
+      |> assert_has("[data-role=page_title]", text: "Directory")
+      |> assert_has("[data-role=page_header_bar] [data-role=page_header_back]")
+      |> assert_has("#groups-create-header")
+    end
+
+    test "set to the directory, it has a button to the updates, which lead back", %{
+      account: account,
+      me: me
+    } do
+      me =
+        current_user(
+          Bonfire.Common.Settings.put([Bonfire.UI.Groups, :default_view], :discover,
+            current_user: me
+          )
+        )
+
+      conn(user: me, account: account)
+      |> visit("/groups")
+      |> assert_has("[data-role=page_title]", text: "Groups")
+      |> refute_has("[data-role=page_header_bar] [data-role=page_header_back]")
+      |> assert_has("#groups-create-header")
+      |> click_link("#groups-view-link", "Updates")
+      |> assert_path("/groups/feed")
+      |> assert_has("[data-role=page_title]", text: "Updates")
+      |> assert_has("[data-role=page_header_bar] [data-role=page_header_back]")
+      |> refute_has("#groups-view-link")
+    end
+
+    test "in no group, there is no button to the updates until the first join, which keeps the page",
+         %{group_b: group_b} do
+      account = fake_account!()
+      loner = fake_user!(account)
+
+      conn(user: loner, account: account)
+      |> visit("/groups")
+      |> assert_has("#group-preview-#{id(group_b)}")
+      |> refute_has("#groups-view-link")
+      |> click_button("#group-preview-#{id(group_b)} button", "Join")
+      |> assert_has("#groups-view-link", text: "Updates")
+      |> assert_has("[data-role=page_title]", text: "Groups")
+      |> assert_has("#group-preview-#{id(group_b)}")
+    end
+  end
+
+  describe "the group tiles" do
+    setup %{me: me, group_b: group_b} do
+      {:ok, _} = Categories.join_group(me, group_b)
+      :ok
+    end
+
+    for {path, tile} <- [{"/groups/feed", "feed"}, {"/groups/feed/all", "feed_all"}] do
+      test "#{path}: a tile keeps its group's posts, and My groups brings back the others", %{
+        account: account,
+        me: me,
+        group_b: group_b
+      } do
+        conn(user: me, account: account)
+        |> visit(unquote(path))
+        |> wait_async()
+        # the `ScrollRow` hook looks for this
+        |> assert_has("#group-shelf [phx-hook=ScrollRow] #group-shelf-#{unquote(tile)}[aria-current=page]")
+        |> assert_has("#group-shelf [aria-current]", count: 1)
+        |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+        |> click_link("#group-shelf-#{id(group_b)}", "Other Activity Group")
+        |> wait_async()
+        |> assert_path("/groups/feed", query_params: %{"group" => id(group_b)})
+        |> assert_has("#group-shelf-#{id(group_b)}[aria-current]")
+        |> assert_has("#group-shelf [aria-current]", count: 1)
+        |> assert_has("[data-id=feed] article", text: "A post in the other group")
+        |> refute_has("[data-id=feed] article", text: "A post in the joined group")
+        |> click_link("#group-shelf-feed", "My groups")
+        |> wait_async()
+        |> assert_has("[data-id=feed] article", text: "A post in the other group")
+        |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+      end
+    end
+
+    test "a group's tile also keeps the posts in its topics", %{
+      account: account,
+      me: me,
+      group_a: group_a
+    } do
+      owner = fake_user!()
+      group = Simulate.fake_group!(owner, Map.put(@open_group, :name, "Topical Group"))
+      topic = Simulate.fake_category!(owner, group, %{name: "Tile Topic", type: :topic})
+      {:ok, _} = Categories.join_group(me, group)
+      Simulate.fake_post_in_group!(owner, topic, "<p>A post in the topic</p>")
+
+      conn(user: me, account: account)
+      |> visit("/groups/feed?group=#{id(group)}")
+      |> wait_async()
+      |> assert_has("[data-id=feed] article", text: "A post in the topic")
+      |> visit("/groups/feed?group=#{id(group_a)}")
+      |> wait_async()
+      |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+      |> refute_has("[data-id=feed] article", text: "A post in the topic")
+    end
+
+    # the sidebar is a view of its own, and tells the page with this message
+    test "leaving the group whose posts show brings back the others", %{
+      account: account,
+      me: me,
+      group_b: group_b
+    } do
+      conn(user: me, account: account)
+      |> visit("/groups/feed?group=#{id(group_b)}")
+      |> wait_async()
+      |> assert_has("[data-id=feed] article", text: "A post in the other group")
+      |> PhoenixTest.unwrap(fn view ->
+        {:ok, _} = Categories.leave_group(me, group_b)
+        send(view.pid, {{Bonfire.UI.Groups, :joined_groups_changed}, {id(group_b), false}})
+        Phoenix.LiveViewTest.assert_patch(view, "/groups/feed")
+        Phoenix.LiveViewTest.render(view)
+      end)
+      |> wait_async()
+      |> refute_has("#group-shelf-#{id(group_b)}")
+      |> assert_has("#group-shelf-feed[aria-current]")
+      |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+      |> refute_has("[data-id=feed] article", text: "A post in the other group")
+    end
+
+    test "are in the sidebar's order", %{account: account, me: me, group_a: a, group_b: b} do
+      order = Bonfire.Social.Pins.sidebar_pinned_object_ids(me)
+      expected = Enum.filter(order, &(&1 in [id(a), id(b)]))
+      assert length(expected) == 2, "control: joining pins a group to the sidebar"
+
+      session = conn(user: me, account: account) |> visit("/groups/feed")
+
+      for {group_id, index} <- Enum.with_index(expected, 3) do
+        assert_has(session, "#group-shelf li:nth-child(#{index}) #group-shelf-#{group_id}")
+      end
+    end
+  end
+
+  # without both tiles, the feed the setting doesn't pick had no link
+  for setting <- [:automatic, :feed_all] do
+    test "with the setting on #{setting}, My groups and All groups lead to the two feeds", %{
+      account: account,
+      me: me
+    } do
+      me =
+        current_user(
+          Bonfire.Common.Settings.put([Bonfire.UI.Groups, :default_view], unquote(setting),
+            current_user: me
+          )
+        )
+
+      conn(user: me, account: account)
+      |> visit("/groups")
+      |> click_link("#group-shelf-feed_all", "All groups")
+      |> wait_async()
+      |> assert_path("/groups/feed/all")
+      |> assert_has("[data-role=page_title]", text: "Groups")
+      |> assert_has("#group-shelf-feed_all[aria-current]")
+      |> assert_has("[data-id=feed] article", text: "A post in the other group")
+      |> click_link("#group-shelf-feed", "My groups")
+      |> wait_async()
+      |> assert_path("/groups/feed")
+      |> assert_has("#group-shelf-feed[aria-current]")
+      |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+      |> refute_has("[data-id=feed] article", text: "A post in the other group")
+    end
+  end
+
+  # anyone can write the group in the URL
+  test "a group I haven't joined can't be picked by its id", %{
     account: account,
-    me: me
+    me: me,
+    group_b: group_b
   } do
     conn(user: me, account: account)
-    |> visit("/groups/archived")
-    |> assert_has("a", text: "Archived Activity Group")
-    |> refute_has("#group-mode-switch")
+    |> visit("/groups/feed?group=#{id(group_b)}")
+    |> wait_async()
+    |> assert_has("#group-shelf-feed[aria-current]")
+    |> assert_has("[data-id=feed] article", text: "A post in the joined group")
+    |> refute_has("[data-id=feed] article", text: "A post in the other group")
   end
 
   # a group's posts reach its outbox as the group's boosts, so hiding boosts is an activity type that visibly narrows this feed (the media filters are WIP)
@@ -139,38 +314,14 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> assert_has("[data-id=feed] article", text: "A post in the other group")
   end
 
-  # by where each group is hosted, as in the directory; these groups are all local
-  test "the origin menu narrows the feed and stays in the URL", %{account: account, me: me} do
-    conn(user: me, account: account)
-    |> visit("/groups/feed/all")
-    |> choose("This instance")
-    |> wait_async()
-    |> assert_has("[data-id=feed] article", text: "A post in the joined group")
-    |> choose("Other instances")
-    |> wait_async()
-    |> assert_path("/groups/feed/all", query_params: %{"origin" => "remote"})
-    |> refute_has("[data-id=feed] article", text: "A post in the joined group")
-  end
-
-  test "the switch keeps the origin", %{account: account, me: me} do
-    conn(user: me, account: account)
-    |> visit("/groups/discover?origin=local")
-    |> click_link("#group-mode-switch a", "Latest updates")
-    |> assert_path("/groups/feed/all", query_params: %{"origin" => "local"})
-  end
-
-  # the search box and the joining policy choose groups, not posts, so they belong to the directory
-  test "the feed views show the origin menu, with no search box and no joining-policy menu", %{
-    account: account,
-    me: me
-  } do
+  # search and filters choose groups, not posts
+  test "the feed views have no search box and no filter menu", %{account: account, me: me} do
     for path <- ["/groups/feed/all", "/groups/feed"] do
       conn(user: me, account: account)
       |> visit(path)
-      |> assert_has("#group-origin-filters")
+      |> assert_has("#group-shelf")
       |> refute_has("#group-discovery-search")
-      |> refute_has("#group-policy-filters")
-      |> refute_has("#group-index-filters")
+      |> refute_has("#group-filters-menu")
     end
   end
 
@@ -204,8 +355,8 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> refute_has("input[name='scope[group_activity]']")
   end
 
-  # the /groups origin menu chooses the groups by where they are hosted, so "More filters" leaves its own Origin out there, which a normal feed keeps
-  test "the feed views have no Origin in More filters, and keep the origin menu", %{
+  # the feed's own Origin would empty a feed limited to group outboxes
+  test "the feed views have no Origin in More filters", %{
     account: account,
     me: me
   } do
@@ -219,38 +370,9 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
       conn(user: me, account: account)
       |> visit(path)
       |> wait_async()
-      |> assert_has("#group-origin-filters")
       |> click_button("[data-role=open_modal]", "More filters")
       |> assert_has("[data-row=hashtags]")
       |> refute_has("[data-row=origin]")
-    end
-  end
-
-  # archived groups have no feed; the origin menu is not in the tabs row
-  test "the feed views have no Archived tab, and the origin menu sits under the tabs", %{
-    account: account,
-    me: me
-  } do
-    conn(user: me, account: account)
-    |> visit("/groups/feed/all")
-    |> assert_has("#group-view-joined")
-    |> refute_has("#group-view-archived")
-    |> assert_has("#group-origin-filters")
-    |> refute_has("#group-view-filter #group-origin-filters")
-
-    conn(user: me, account: account)
-    |> visit("/groups/discover")
-    |> assert_has("#group-view-archived")
-  end
-
-  test "the first tab reads All known groups, in the directory and the feed", %{
-    account: account,
-    me: me
-  } do
-    for path <- ["/groups/discover", "/groups/feed/all"] do
-      conn(user: me, account: account)
-      |> visit(path)
-      |> assert_has("label[for=group-view-discover]", text: "Discover")
     end
   end
 
@@ -305,18 +427,13 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
             {"This instance", "local", @local_post, @remote_post},
             {"Other instances", "remote", @remote_post, @local_post}
           ] do
-        test "#{path}: the origin menu's #{label} shows only its group's post, and stays in the URL",
+        test "#{path}: origin=#{origin} in the URL shows only its group's post",
              %{account: account, me: me} do
           conn(user: me, account: account)
-          |> visit(unquote(path))
-          |> wait_async()
-          |> assert_has("[data-id=feed] article", text: @local_post)
-          |> assert_has("[data-id=feed] article", text: @remote_post)
-          |> choose(unquote(label))
+          |> visit("#{unquote(path)}?origin=#{unquote(origin)}")
           |> wait_async()
           |> assert_has("[data-id=feed] article", text: unquote(shown))
           |> refute_has("[data-id=feed] article", text: unquote(hidden))
-          |> assert_path(unquote(path), query_params: %{"origin" => unquote(origin)})
         end
 
         # Under the `:addressed` strategy, Origin becomes a locality-bucket check that no group-outbox row matches, so it empties outbox-limited feeds; it passes under `or_filter`
@@ -390,7 +507,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     end
   end
 
-  # a guest has no menus to choose with, so /groups shows them only the mode switch
+  # a guest has nothing to filter with
   describe "as a guest" do
     test "a signed-in user has the search box, the filter menus and the feed's customise widget",
          %{account: account, me: me} do
@@ -403,21 +520,30 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
       conn(user: me, account: account)
       |> visit("/groups/feed/all")
       |> wait_async()
-      |> assert_has("#group-origin-filters")
       |> assert_has("[data-role=feed_advanced_filters]")
     end
 
     for path <- ["/groups", "/groups/discover", "/groups/feed/all"] do
-      test "#{path} shows a guest no search box and no filter menus, and keeps the mode switch" do
+      test "#{path} shows a guest no search box and no filter menu" do
         conn()
         |> visit(unquote(path))
         |> wait_async()
-        |> assert_has("#group-mode-switch")
         |> refute_has("#group-discovery-search")
-        |> refute_has("#group-origin-filters")
-        |> refute_has("#group-policy-filters")
-        |> refute_has("#group-index-filters")
+        |> refute_has("#group-filters-menu")
+        |> refute_has("#group-shelf")
       end
+    end
+
+    test "a guest goes from the directory to the updates and back", %{group_b: group_b} do
+      conn()
+      |> visit("/groups")
+      |> click_link("#groups-view-link", "Updates")
+      |> assert_path("/groups/feed/all")
+      |> wait_async()
+      |> assert_has("[data-id=feed] article", text: "A post in the other group")
+      |> click_link("[data-role=page_header_bar] [data-role=page_header_back] a", "")
+      |> assert_path("/groups")
+      |> assert_has("#group-preview-#{id(group_b)}")
     end
 
     test "/groups/feed/all shows a guest no customise widget" do

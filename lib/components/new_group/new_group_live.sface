@@ -19,9 +19,17 @@
         {#if slot_assigned?(:open_btn)}
           <#slot {@open_btn} />
         {#elseif @header_action}
-          <span id="groups-create-header" class="btn btn-sm btn-outline border-divider shrink-0 gap-1.5">
+          <span
+            id="groups-create-header"
+            title={if @compact, do: l("New group")}
+            class={
+              "btn btn-sm shrink-0",
+              "btn-outline border-divider gap-1.5": !@compact,
+              "btn-ghost btn-circle": @compact
+            }
+          >
             <#Icon iconify="ph:plus" class="size-4" />
-            <span>{l("New group")}</span>
+            <span class={"sr-only": @compact}>{l("New group")}</span>
           </span>
         {#else}
           <div class={@open_btn_class}>

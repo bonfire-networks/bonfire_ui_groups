@@ -32,12 +32,11 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   def mount(_params, _session, socket) do
     {categories, group_previews, page_info} = {[], %{}, nil}
 
-    {:ok,
+    socket =
      assign(socket,
        page: "groups",
        without_secondary_widgets: true,
        page_title: l("Groups"),
-       back: true,
        # which of the routes' views shows: `:discover`, `:joined`, `:archived`, `:feed` or `:feed_all`
        view: nil,
        selected_tab: "discover",
@@ -45,6 +44,9 @@ defmodule Bonfire.UI.Groups.ExploreLive do
        joined_group_ids: MapSet.new(Categories.joined_group_ids(current_user(socket))),
        # and, by origin, the outbox ids of the joined groups and their topics, loaded when `/groups/feed` first shows (see `groups_feed_filters/3`)
        joined_outbox_ids: %{},
+       # the tiles above the updates, and the group whose posts show, nil for all (see `assign_shelf/2`)
+       shelf_groups: nil,
+       shelf_group_id: nil,
        feed_name: nil,
        feed_filters: %{},
        # what `groups_feed_filters/3` worked out for this reader, kept out of `feed_filters`
@@ -63,17 +65,12 @@ defmodule Bonfire.UI.Groups.ExploreLive do
        origin: "all",
        page_info: page_info,
        # the cursor of the directory page shown, nil for the first (see `handle_params/3`)
-       page_after: nil,
-       page_header_aside: [
-         {Bonfire.UI.Groups.NewGroupLive,
-          [
-            id: "groups_header_create",
-            parent_id: "groups_header",
-            header_action: true,
-            open_btn_wrapper_class: "shrink-0"
-          ]}
-       ]
-     )}
+       page_after: nil
+     )
+
+    # fixed for the visit, so joining a first group doesn't swap the page
+    {:ok,
+     assign(socket, home_view: guest_view(default_view(socket), current_user(socket)))}
   end
 
   # the view comes from the route, and `tab` is no longer read. A guest has no groups of their own, so a view of them is patched to the matching view of every group, and the URL names what shows
@@ -90,9 +87,11 @@ defmodule Bonfire.UI.Groups.ExploreLive do
 
     case guest_view(view, current_user) do
       ^view ->
-        # socket = load_group_view(socket, view, origin)
-        # replaced: a directory view loads the page the cursor names
-        socket = load_group_view(socket, view, origin, page_after)
+        socket =
+          socket
+          |> then(&if(view in @feed_views, do: assign_shelf(&1, Map.get(params, "group")), else: &1))
+          |> load_group_view(view, origin, page_after)
+          |> assign_header()
 
         if view in @feed_views do
           {:noreply, socket}
@@ -113,7 +112,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   defp route_view(socket) do
     case socket.assigns[:live_action] do
       view when view in [:discover, :joined, :archived, :feed, :feed_all] -> view
-      _ -> default_view(socket)
+      _ -> socket.assigns.home_view
     end
   end
 
@@ -177,20 +176,114 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     if query == %{}, do: path, else: "#{path}?#{URI.encode_query(query)}"
   end
 
-  # the directory view and the feed view of the same groups, which the Groups | Latest updates switch links between. Archived has no feed
-  @doc false
-  def paired_view(:discover), do: :feed_all
-  def paired_view(:feed_all), do: :discover
-  def paired_view(:joined), do: :feed
-  def paired_view(:feed), do: :joined
-  def paired_view(_), do: nil
+  # The home view links to the other one, which leads back. A guest gets no header actions, so the page shows them the link
+  defp assign_header(socket) do
+    %{view: view, home_view: home} = socket.assigns
+    directory_home? = home not in @feed_views
 
-  # the view radios name a set of groups, which shows in the current mode: its list, or its feed
-  defp tab_view("archived", _current), do: :archived
-  defp tab_view("joined", current) when current in @feed_views, do: :feed
-  defp tab_view("joined", _current), do: :joined
-  defp tab_view(_discover, current) when current in @feed_views, do: :feed_all
-  defp tab_view(_discover, _current), do: :discover
+    {title, back} =
+      case view do
+        view when view in [:joined, :archived] ->
+          {if(view == :joined, do: l("Joined groups"), else: l("Archived groups")),
+           if(directory_home?, do: "/groups", else: view_path(:discover))}
+
+        _ when (view in @feed_views) != directory_home? ->
+          {l("Groups"), false}
+
+        view when view in @feed_views ->
+          {l("Updates"), "/groups"}
+
+        _ ->
+          {l("Directory"), "/groups"}
+      end
+
+    link = other_view_link(socket.assigns)
+
+    assign(socket,
+      page_title: title,
+      back: back,
+      back_patch: is_binary(back),
+      page_header_aside:
+        [
+          {Bonfire.UI.Groups.NewGroupLive,
+           [
+             id: "groups_header_create",
+             parent_id: "groups_header",
+             header_action: true,
+             compact: not is_nil(link),
+             open_btn_wrapper_class: "shrink-0"
+           ]}
+        ] ++ if(link, do: [{Bonfire.UI.Groups.GroupsViewLinkLive, link}], else: [])
+    )
+  end
+
+  # The home view's button to the other view; nil for a member with no groups, as their updates would be empty
+  @doc false
+  def other_view_link(%{view: view, home_view: home} = assigns) do
+    cond do
+      view in @feed_views and home in @feed_views ->
+        [to: view_path(:discover), other: :directory]
+
+      view != :discover or home != :discover ->
+        nil
+
+      is_nil(current_user(assigns)) ->
+        [to: view_path(:feed_all), other: :updates]
+
+      Enum.empty?(assigns.joined_group_ids) ->
+        nil
+
+      true ->
+        [to: view_path(:feed), other: :updates]
+    end
+  end
+
+  # called by `Bonfire.UI.Groups.LiveHandler`
+  @doc false
+  def joined_groups_changed(socket) do
+    shown_id = socket.assigns.shelf_group_id
+    socket = assign(socket, shelf_groups: nil)
+
+    socket =
+      if(socket.assigns.view in @feed_views, do: assign_shelf(socket, shown_id), else: socket)
+      |> assign_header()
+
+    # the group on show was left, and changing the tiles alone would keep its posts
+    if shown_id && is_nil(socket.assigns.shelf_group_id),
+      do: push_patch(socket, to: view_path(:feed)),
+      else: socket
+  end
+
+  # `group_id` comes from the URL, so only the reader's own groups are accepted
+  defp assign_shelf(socket, group_id) do
+    groups = socket.assigns.shelf_groups || load_shelf_groups(socket)
+
+    assign(socket,
+      shelf_groups: groups,
+      shelf_group_id: if(Enum.any?(groups, &(id(&1) == group_id)), do: group_id)
+    )
+  end
+
+  # in the sidebar's order, then the unpinned ones
+  defp load_shelf_groups(socket) do
+    user = current_user(socket)
+    joined = socket.assigns.joined_group_ids
+
+    if Enum.empty?(joined) do
+      []
+    else
+      order =
+        maybe_apply(Bonfire.Social.Pins, :sidebar_pinned_object_ids, [user], fallback_return: [])
+        |> Enum.with_index()
+        |> Map.new()
+
+      %{edges: groups} =
+        Categories.list_joined_groups(user, ids: joined, limit: MapSet.size(joined))
+
+      # integers sort before atoms, so unpinned groups go last
+      Enum.sort_by(groups, &Map.get(order, id(&1), :unpinned))
+    end
+  end
 
   defp view_tab(view) when view in [:joined, :feed], do: "joined"
   defp view_tab(:archived), do: "archived"
@@ -222,7 +315,8 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   # a feed view loads no groups: its `FeedLive` loads the feed itself, from the preset
   defp load_group_view(socket, view, origin, _page_after) when view in @feed_views do
     feed_name = if view == :feed, do: :my_groups, else: :known_groups
-    feed_component_id = "groups_feed_#{view}_#{origin}"
+    group_id = socket.assigns.shelf_group_id
+    feed_component_id = Enum.join(["groups_feed", view, origin] ++ List.wrap(group_id), "_")
     {socket, feed_filters, runtime_filters} = groups_feed_filters(socket, view, origin)
 
     assign(socket,
@@ -237,9 +331,9 @@ defmodule Bonfire.UI.Groups.ExploreLive do
                event_target: "##{feed_component_id}",
                feed_name: feed_name,
                feed_filters: feed_filters,
-               # these feeds are only group activities, so switching them off would empty them
-               # hide_filters: [:group_activity]
-               # replaced: Origin is also left out, as the /groups origin menu covers it here, and the feed's own origin filter empties feeds limited to group outboxes (see `Bonfire.Social.Activities.maybe_filter/3`)
+               # a saved feed can't keep the chosen group
+               can_save: is_nil(group_id),
+               # either would empty these feeds (origin: see `Bonfire.Social.Activities.maybe_filter/3`)
                hide_filters: [:group_activity, :origin]
              ]}
           ]
@@ -306,9 +400,21 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     )
   end
 
-  # The origin menu chooses groups by where they are hosted, as in the directory, so it goes into the groups' scope rather than the feed's own `origin` filter (where each activity came from). A new origin is a new component id, so the feed reloads.
+  # The URL's `origin` is where the groups are hosted, not the feed's own `origin` filter (where each activity came from). A new origin is a new component id, so the feed reloads.
   # `/groups/feed` filters by the outboxes of the joined groups and their topics, loaded the first time it shows for an origin and held for its later pages, with `in_groups: [:feed_ids]` in place of the preset's `:joined` subquery. Those are runtime filters, worked out for this reader: the feed's own filters keep the reader's choice, `:joined` with the origin, which is what a saved feed keeps. With no outboxes there are no runtime filters, and `:joined` shows nothing, as empty `feed_ids` would be dropped and leave the feed unscoped
   # Returns `{socket, feed_filters, runtime_filters}`
+  defp groups_feed_filters(%{assigns: %{shelf_group_id: group_id}} = socket, _view, _origin)
+       when is_binary(group_id) do
+    group = Enum.find(socket.assigns.shelf_groups, &(id(&1) == group_id))
+    topics = Categories.list_topics_for_groups([group], current_user: current_user(socket))
+
+    {socket, %{in_groups: [:joined]},
+     %{
+       in_groups: [:feed_ids],
+       feed_ids: Categories.group_feed_ids(group, Map.get(topics, group_id, []))
+     }}
+  end
+
   defp groups_feed_filters(socket, :feed, origin) do
     held = socket.assigns[:joined_outbox_ids] || %{}
 
@@ -371,12 +477,12 @@ defmodule Bonfire.UI.Groups.ExploreLive do
           )
       )
 
-    view = tab_view(Map.get(params, "tab", socket.assigns.selected_tab), socket.assigns.view)
+    view = socket.assigns.view
     origin = valid_origin(Map.get(params, "origin", socket.assigns.origin))
 
-    # the view and origin change which groups are loaded, so they go through the URL (and `handle_params`) to stay shareable
+    # through the URL, so the origin stays shareable
     cond do
-      view != socket.assigns.view or origin != socket.assigns.origin ->
+      origin != socket.assigns.origin ->
         query =
           if view in @feed_views,
             do: %{"origin" => origin},

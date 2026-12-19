@@ -74,6 +74,10 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     conn
     |> visit("/groups")
     |> assert_has(menu)
+    # the preview panel has a back button of its own
+    |> refute_has("[data-role=page_header_bar] #{back}")
+    |> visit("/groups/feed/all")
+    |> assert_has(menu)
     |> assert_has(back_hidden_on_phones)
 
     conn

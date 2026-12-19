@@ -1,45 +1,50 @@
-<div class={@class}>
-  {#for {field, id, icon, options, value, default_value, legend} <- @menus}
-    {!-- a chip: outline at the default, inverse fill once set --}
-    <Dropdown
-      id={id}
-      position="bottom-start"
-      menu={false}
-      close_on_select
-      label={legend}
-      panel_class="!w-56"
-      trigger_class={
-        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-medium transition-colors",
-        "border-divider text-base-content hover:bg-fill": value == default_value,
-        "border-base-content bg-base-content text-base-100": value != default_value
-      }
-    >
-      <:trigger>
-        <Iconify.iconify icon={icon} class="size-4" />
-        <span>{Bonfire.UI.Groups.GroupFiltersLive.selected_label(options, value)}</span>
-        <#Icon iconify="carbon:chevron-down" class="size-3 opacity-60" />
-      </:trigger>
+<Dropdown
+  id="group-filters-menu"
+  position="bottom-end"
+  menu={false}
+  close_on_select
+  label={if filtered?(@menus), do: l("Filter groups, filters are on"), else: l("Filter groups")}
+  panel_class="!w-60"
+  trigger_class={
+    "btn btn-ghost btn-circle shrink-0",
+    "text-muted": !filtered?(@menus),
+    "bg-fill-strong text-base-content": filtered?(@menus)
+  }
+>
+  <:trigger>
+    <#Icon iconify="ph:sliders-horizontal" class="size-5" aria-hidden="true" />
+  </:trigger>
 
-      <fieldset class="flex flex-col">
-        <legend class="sr-only">{legend}</legend>
-        {#for {option, label} <- options}
-          <label
-            for={"#{id}-#{option}"}
-            class="flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-selector px-2.5 text-sm text-base-content hover:bg-fill has-[:focus-visible]:bg-fill"
-          >
-            <input
-              id={"#{id}-#{option}"}
-              type="radio"
-              name={@form[field].name}
-              value={option}
-              checked={value == option}
-              class="sr-only"
-            />
-            <span>{label}</span>
-            <#Icon :if={value == option} iconify="ph:check" class="size-4 text-primary" />
-          </label>
-        {/for}
-      </fieldset>
-    </Dropdown>
+  {#for {field, id, options, value, _default, legend} <- @menus}
+    <fieldset id={id} class="flex flex-col pb-2">
+      <legend class="px-2.5 pb-1 pt-1.5 text-xs font-medium text-subtle">{legend}</legend>
+      {#for {option, label} <- options}
+        <label
+          for={"#{id}-#{option}"}
+          class="flex min-h-9 cursor-pointer items-center justify-between gap-3 rounded-selector px-2.5 text-sm text-base-content hover:bg-fill has-[:focus-visible]:bg-fill"
+        >
+          <input
+            id={"#{id}-#{option}"}
+            type="radio"
+            name={@form[field].name}
+            value={option}
+            checked={value == option}
+            class="sr-only"
+          />
+          <span>{label}</span>
+          <#Icon :if={value == option} iconify="ph:check" class="size-4 text-primary" />
+        </label>
+      {/for}
+    </fieldset>
   {/for}
-</div>
+
+  <div class="flex flex-col border-t-hair border-divider pt-2">
+    {#for {page, label} <- pages(@view)}
+      <LinkPatchLive
+        to={Bonfire.UI.Groups.ExploreLive.view_path(page)}
+        opts={id: "group-page-#{page}"}
+        class="flex min-h-9 items-center rounded-selector px-2.5 text-sm text-base-content hover:bg-fill"
+      >{label}</LinkPatchLive>
+    {/for}
+  </div>
+</Dropdown>

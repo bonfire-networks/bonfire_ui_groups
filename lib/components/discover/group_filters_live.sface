@@ -5,82 +5,11 @@
   method="get"
   phx-change="filter_groups"
   phx-submit="filter_groups"
-  class="flex flex-col gap-4 px-4 pb-4 sm:px-6"
+  class="flex flex-col gap-3 px-4 pb-2 pt-1 sm:px-6"
 >
-  {!-- the view tabs, first, right under the page header --}
-  {!-- was `:if={current_user_id(@__context__) || feed_view?(@view)}`; the origin menu is now for signed-in users only, so a guest has nothing in this row --}
-  <div
-    :if={current_user_id(@__context__)}
-    id="group-view-filter"
-    class="-mx-4 px-4 sm:-mx-6 sm:px-6 flex items-center gap-6 border-b-hair border-divider"
-  >
-    {!-- a guest only has one view, so there is nothing to switch between --}
-    <div
-      :if={current_user_id(@__context__)}
-      role="radiogroup"
-      aria-label={l("Group view")}
-      class="flex gap-6"
-    >
-      {#for {value, label} <- views(@view)}
-        <label
-          for={"group-view-#{value}"}
-          class="-mb-px flex min-h-11 cursor-pointer items-center border-b-2 border-transparent text-sm font-medium text-subtle transition-colors hover:text-base-content has-[:checked]:border-base-content has-[:checked]:text-base-content has-[:focus-visible]:outline has-[:focus-visible]:outline-2"
-        >
-          <input
-            id={"group-view-#{value}"}
-            type="radio"
-            name={@form[:tab].name}
-            value={value}
-            checked={@selected_tab == value}
-            class="sr-only"
-          />
-          {label}
-        </label>
-      {/for}
-    </div>
-  </div>
-
-  {!-- the Directory | Latest updates switch, with the filter chips at the row's end --}
-  <div
-    :if={modes(@view, @origin) != [] or current_user_id(@__context__)}
-    class={"flex flex-wrap items-center justify-between gap-2", "mt-4": !current_user_id(@__context__)}
-  >
-    {!-- the list of the chosen groups, or their feed --}
-    <nav
-      :if={modes(@view, @origin) != []}
-      id="group-mode-switch"
-      aria-label={l("Groups or their latest updates")}
-      class="flex gap-1 rounded-field bg-fill p-1"
-    >
-      {#for {label, to, current?} <- modes(@view, @origin)}
-        <LinkPatchLive
-          to={to}
-          class={
-            "btn btn-sm h-8 min-h-8 rounded-field border-0 px-3 font-medium shadow-none",
-            "bg-base-100 text-base-content": current?,
-            "btn-ghost text-muted hover:text-base-content": !current?
-          }
-        >{label}</LinkPatchLive>
-      {/for}
-    </nav>
-
-    {!-- `menus/1` swaps the joining policy for public/private while the index answers a typed term --}
-    <Bonfire.UI.Groups.GroupFilterMenusLive
-      :if={current_user_id(@__context__)}
-      menus={menus(assigns)}
-      form={@form}
-      class="ml-auto flex flex-wrap items-center gap-2"
-    />
-  </div>
-
-  {!-- was `:if={!feed_view?(@view)}`; a guest gets no search box nor filter menus, and reads this instance's groups (see `Bonfire.UI.Groups.ExploreLive`) --}
-  <div
-    :if={!feed_view?(@view) and current_user_id(@__context__)}
-    class="flex flex-wrap items-center gap-2"
-  >
-    {!-- the search box searches groups, so the feed views don't show this row --}
+  <div class="flex items-center gap-2">
     <label for="group-discovery-search" class="sr-only">{l("Search groups")}</label>
-    <div class="input h-10 min-w-0 flex-1 basis-full gap-1 rounded-field border-0 bg-fill pl-1 transition-colors focus-within:bg-fill-strong focus-within:outline-none sm:basis-auto">
+    <div class="input h-10 min-w-0 flex-1 gap-1 rounded-field border-0 bg-fill pl-1 transition-colors focus-within:bg-fill-strong focus-within:outline-none">
       <button
         id="group-discovery-submit"
         type="submit"
@@ -100,5 +29,21 @@
         class="min-w-0 grow bg-transparent text-base sm:text-sm"
       />
     </div>
+
+    <Bonfire.UI.Groups.GroupFilterMenusLive menus={menus(assigns)} form={@form} view={@view} />
+  </div>
+
+  <div :if={active_filters(assigns) != []} id="group-active-filters" class="flex flex-wrap gap-2">
+    {#for {field, label, to} <- active_filters(assigns)}
+      <LinkPatchLive
+        to={to}
+        opts={id: "group-active-filter-#{field}"}
+        class="inline-flex h-8 items-center gap-1.5 rounded-full bg-fill pl-3 pr-2 text-sm font-medium text-base-content transition-colors hover:bg-fill-strong"
+      >
+        <span class="sr-only">{l("Remove filter")}</span>
+        {label}
+        <#Icon iconify="ph:x" class="size-3.5 text-subtle" aria-hidden="true" />
+      </LinkPatchLive>
+    {/for}
   </div>
 </.form>

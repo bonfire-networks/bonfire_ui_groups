@@ -8,5 +8,8 @@ defmodule Bonfire.UI.Groups.NewGroupLive do
 
   prop header_action, :boolean, default: false
 
+  @doc "With `header_action`, shows only the plus"
+  prop compact, :boolean, default: false
+
   slot open_btn
 end

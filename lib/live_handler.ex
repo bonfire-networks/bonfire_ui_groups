@@ -418,7 +418,8 @@ defmodule Bonfire.UI.Groups.LiveHandler do
              if(member?, do: MapSet.put(joined, group_id), else: MapSet.delete(joined, group_id)),
            # the held outboxes of the joined groups are loaded again the next time their feed shows
            joined_outbox_ids: %{}
-         )}
+         )
+         |> Bonfire.UI.Groups.ExploreLive.joined_groups_changed()}
 
       _ ->
         {:noreply, socket}

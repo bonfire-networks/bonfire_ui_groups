@@ -1,0 +1,63 @@
+<nav id="group-shelf" aria-label={l("Show posts from")} class="min-w-0 border-b-hair border-divider">
+  {!-- the hook sets `data-fade-*`, as on the notification filters --}
+  <ul
+    id="group-shelf-list"
+    phx-hook="ScrollRow"
+    class="flex gap-1 overflow-x-auto overscroll-x-contain px-3 pb-3 [scrollbar-width:none] data-[fade-end]:[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)] data-[fade-start]:[mask-image:linear-gradient(to_right,transparent,black_3rem)] data-[fade-start]:data-[fade-end]:[mask-image:linear-gradient(to_right,transparent,black_3rem,black_calc(100%-3rem),transparent)] [&::-webkit-scrollbar]:hidden"
+  >
+    {#for {feed, label} <- feeds()}
+      <li class="shrink-0">
+        <LinkPatchLive
+          to={ExploreLive.view_path(feed)}
+          opts={
+            id: "group-shelf-#{feed}",
+            "aria-current": current(is_nil(@selected_id) and @view == feed)
+          }
+          class={tile_class(is_nil(@selected_id) and @view == feed)}
+        >
+          <span class="grid size-12 place-items-center rounded-box bg-fill-strong text-base-content">
+            {#if feed == :feed}
+              <#Icon iconify="ph:users-three" class="size-5.5" aria-hidden="true" />
+            {#else}
+              <#Icon iconify="ph:globe-simple" class="size-5.5" aria-hidden="true" />
+            {/if}
+          </span>
+          <span>{label}</span>
+        </LinkPatchLive>
+      </li>
+    {/for}
+    {#for group <- @groups}
+      <li class="shrink-0">
+        <LinkPatchLive
+          to={ExploreLive.view_path(:feed, %{"group" => id(group)})}
+          opts={
+            id: "group-shelf-#{id(group)}",
+            title: e(group, :profile, :name, nil),
+            "aria-current": current(@selected_id == id(group))
+          }
+          class={tile_class(@selected_id == id(group))}
+        >
+          <span class="block size-12" aria-hidden="true">
+            {!-- no image for a sensitive group, as in the sidebar --}
+            {#if Bonfire.Classify.Categories.sensitive?(group)}
+              <Bonfire.UI.Common.NavTileLive
+                object={group}
+                name={e(group, :profile, :name, nil)}
+                class="!size-12 !rounded-box !text-base"
+              />
+            {#else}
+              <Bonfire.UI.Common.GroupAvatarLive
+                object={group}
+                name={e(group, :profile, :name, nil)}
+                size={48}
+                image_class="size-12 rounded-box bg-fill object-cover"
+                tile_class="!size-12 !rounded-box !text-base"
+              />
+            {/if}
+          </span>
+          <span class="line-clamp-2 w-full break-words">{e(group, :profile, :name, l("Untitled group"))}</span>
+        </LinkPatchLive>
+      </li>
+    {/for}
+  </ul>
+</nav>

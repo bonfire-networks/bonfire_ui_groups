@@ -1,0 +1,13 @@
+<LinkPatchLive
+  to={@to}
+  opts={id: "groups-view-link"}
+  class="btn btn-sm btn-outline border-divider shrink-0 gap-1.5"
+>
+  {#if @other == :directory}
+    <#Icon iconify="ph:compass" class="size-4" aria-hidden="true" />
+    {l("Directory")}
+  {#else}
+    <#Icon iconify="ph:stack" class="size-4" aria-hidden="true" />
+    {l("Updates")}
+  {/if}
+</LinkPatchLive>
