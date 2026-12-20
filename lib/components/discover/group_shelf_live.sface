@@ -1,4 +1,8 @@
-<nav id="group-shelf" aria-label={l("Show posts from")} class="min-w-0 border-b-hair border-divider">
+<nav
+  id="group-shelf"
+  aria-label={l("Show posts from")}
+  class="min-w-0 border-b-hair border-divider"
+>
   {!-- the hook sets `data-fade-*`, as on the notification filters --}
   <ul
     id="group-shelf-list"
