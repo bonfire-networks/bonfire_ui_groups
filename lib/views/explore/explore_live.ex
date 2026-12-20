@@ -33,44 +33,43 @@ defmodule Bonfire.UI.Groups.ExploreLive do
     {categories, group_previews, page_info} = {[], %{}, nil}
 
     socket =
-     assign(socket,
-       page: "groups",
-       without_secondary_widgets: true,
-       page_title: l("Groups"),
-       # which of the routes' views shows: `:discover`, `:joined`, `:archived`, `:feed` or `:feed_all`
-       view: nil,
-       selected_tab: "discover",
-       # the one membership load: the viewer's joined group ids, held for the visit. They list the Joined view and mark the directory's cards as joined, and joining or leaving here updates them (`Bonfire.UI.Groups.LiveHandler`)
-       joined_group_ids: MapSet.new(Categories.joined_group_ids(current_user(socket))),
-       # and, by origin, the outbox ids of the joined groups and their topics, loaded when `/groups/feed` first shows (see `groups_feed_filters/3`)
-       joined_outbox_ids: %{},
-       # the tiles above the updates, and the group whose posts show, nil for all (see `assign_shelf/2`)
-       shelf_groups: nil,
-       shelf_group_id: nil,
-       feed_name: nil,
-       feed_filters: %{},
-       # what `groups_feed_filters/3` worked out for this reader, kept out of `feed_filters`
-       runtime_filters: nil,
-       feed_component_id: nil,
-       all_categories: categories,
-       categories: categories,
-       group_previews: group_previews,
-       search_term: "",
-       group_lookup: nil,
-       # set while the search index answers the search, with its own page info
-       index_search: nil,
-       # which search index a search reads, public or closed (checked for the viewer), switched while a term is typed
-       search_index: "public",
-       join_filter: "all",
-       origin: "all",
-       page_info: page_info,
-       # the cursor of the directory page shown, nil for the first (see `handle_params/3`)
-       page_after: nil
-     )
+      assign(socket,
+        page: "groups",
+        without_secondary_widgets: true,
+        page_title: l("Groups"),
+        # which of the routes' views shows: `:discover`, `:joined`, `:archived`, `:feed` or `:feed_all`
+        view: nil,
+        selected_tab: "discover",
+        # the one membership load: the viewer's joined group ids, held for the visit. They list the Joined view and mark the directory's cards as joined, and joining or leaving here updates them (`Bonfire.UI.Groups.LiveHandler`)
+        joined_group_ids: MapSet.new(Categories.joined_group_ids(current_user(socket))),
+        # and, by origin, the outbox ids of the joined groups and their topics, loaded when `/groups/feed` first shows (see `groups_feed_filters/3`)
+        joined_outbox_ids: %{},
+        # the tiles above the updates, and the group whose posts show, nil for all (see `assign_shelf/2`)
+        shelf_groups: nil,
+        shelf_group_id: nil,
+        feed_name: nil,
+        feed_filters: %{},
+        # what `groups_feed_filters/3` worked out for this reader, kept out of `feed_filters`
+        runtime_filters: nil,
+        feed_component_id: nil,
+        all_categories: categories,
+        categories: categories,
+        group_previews: group_previews,
+        search_term: "",
+        group_lookup: nil,
+        # set while the search index answers the search, with its own page info
+        index_search: nil,
+        # which search index a search reads, public or closed (checked for the viewer), switched while a term is typed
+        search_index: "public",
+        join_filter: "all",
+        origin: "all",
+        page_info: page_info,
+        # the cursor of the directory page shown, nil for the first (see `handle_params/3`)
+        page_after: nil
+      )
 
     # fixed for the visit, so joining a first group doesn't swap the page
-    {:ok,
-     assign(socket, home_view: guest_view(default_view(socket), current_user(socket)))}
+    {:ok, assign(socket, home_view: guest_view(default_view(socket), current_user(socket)))}
   end
 
   # the view comes from the route, and `tab` is no longer read. A guest has no groups of their own, so a view of them is patched to the matching view of every group, and the URL names what shows
@@ -89,7 +88,9 @@ defmodule Bonfire.UI.Groups.ExploreLive do
       ^view ->
         socket =
           socket
-          |> then(&if(view in @feed_views, do: assign_shelf(&1, Map.get(params, "group")), else: &1))
+          |> then(
+            &if(view in @feed_views, do: assign_shelf(&1, Map.get(params, "group")), else: &1)
+          )
           |> load_group_view(view, origin, page_after)
           |> assign_header()
 
@@ -187,7 +188,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
           {if(view == :joined, do: l("Joined groups"), else: l("Archived groups")),
            if(directory_home?, do: "/groups", else: view_path(:discover))}
 
-        _ when (view in @feed_views) != directory_home? ->
+        _ when view in @feed_views != directory_home? ->
           {l("Groups"), false}
 
         view when view in @feed_views ->

@@ -176,7 +176,9 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
         |> visit(unquote(path))
         |> wait_async()
         # the `ScrollRow` hook looks for this
-        |> assert_has("#group-shelf [phx-hook=ScrollRow] #group-shelf-#{unquote(tile)}[aria-current=page]")
+        |> assert_has(
+          "#group-shelf [phx-hook=ScrollRow] #group-shelf-#{unquote(tile)}[aria-current=page]"
+        )
         |> assert_has("#group-shelf [aria-current]", count: 1)
         |> assert_has("[data-id=feed] article", text: "A post in the joined group")
         |> click_link("#group-shelf-#{id(group_b)}", "Other Activity Group")
