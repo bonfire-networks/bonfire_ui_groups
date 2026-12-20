@@ -1,0 +1,27 @@
+{!-- with no groups it stays empty, and places hide a widget with no block --}
+<div data-id="group_updates_widget">
+  <Bonfire.UI.Common.WidgetBlockLive :if={@groups != []} widget_title={l("Group updates")}>
+    <Bonfire.UI.Groups.GroupShelfLive
+      groups={@groups}
+      selected_id={@selected_id}
+      view={@view}
+      select_target={@myself}
+    />
+    {!-- always from the newest posts, not a saved reading position, as in `Bonfire.UI.Social.WidgetFeedLive` --}
+    <StatefulComponent
+      module={maybe_component(Bonfire.UI.Social.FeedLive, @__context__)}
+      id={feed_component_id(@id, @view, @selected_id, @joined_version)}
+      id_prefix="group_updates_"
+      feed_name={GroupUpdates.feed_name(@view)}
+      feed_filters={@feed_filters}
+      runtime_filters={@runtime_filters}
+      feed={nil}
+      loading
+      disable_marker
+      hide_filters
+      current_url={ExploreLive.view_path(@view, %{"group" => @selected_id})}
+      showing_within={:feed}
+      custom_actions={Bonfire.UI.Social.Activity.DiscussionPreviewActionsLive}
+    />
+  </Bonfire.UI.Common.WidgetBlockLive>
+</div>

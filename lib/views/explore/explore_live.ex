@@ -4,6 +4,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   @guest_allowed_events ~w(load_more filter_groups)
   alias Bonfire.Classify.Categories
   alias Bonfire.Classify
+  alias Bonfire.UI.Groups.GroupUpdates
 
   declare_extension(l("Groups"),
     icon: "ph:users-three-duotone",
@@ -256,33 +257,14 @@ defmodule Bonfire.UI.Groups.ExploreLive do
 
   # `group_id` comes from the URL, so only the reader's own groups are accepted
   defp assign_shelf(socket, group_id) do
-    groups = socket.assigns.shelf_groups || load_shelf_groups(socket)
+    groups =
+      socket.assigns.shelf_groups ||
+        GroupUpdates.list_groups(current_user(socket), socket.assigns.joined_group_ids)
 
     assign(socket,
       shelf_groups: groups,
       shelf_group_id: if(Enum.any?(groups, &(id(&1) == group_id)), do: group_id)
     )
-  end
-
-  # in the sidebar's order, then the unpinned ones
-  defp load_shelf_groups(socket) do
-    user = current_user(socket)
-    joined = socket.assigns.joined_group_ids
-
-    if Enum.empty?(joined) do
-      []
-    else
-      order =
-        maybe_apply(Bonfire.Social.Pins, :sidebar_pinned_object_ids, [user], fallback_return: [])
-        |> Enum.with_index()
-        |> Map.new()
-
-      %{edges: groups} =
-        Categories.list_joined_groups(user, ids: joined, limit: MapSet.size(joined))
-
-      # integers sort before atoms, so unpinned groups go last
-      Enum.sort_by(groups, &Map.get(order, id(&1), :unpinned))
-    end
   end
 
   defp view_tab(view) when view in [:joined, :feed], do: "joined"
@@ -314,7 +296,7 @@ defmodule Bonfire.UI.Groups.ExploreLive do
 
   # a feed view loads no groups: its `FeedLive` loads the feed itself, from the preset
   defp load_group_view(socket, view, origin, _page_after) when view in @feed_views do
-    feed_name = if view == :feed, do: :my_groups, else: :known_groups
+    feed_name = GroupUpdates.feed_name(view)
     group_id = socket.assigns.shelf_group_id
     feed_component_id = Enum.join(["groups_feed", view, origin] ++ List.wrap(group_id), "_")
     {socket, feed_filters, runtime_filters} = groups_feed_filters(socket, view, origin)
@@ -401,18 +383,14 @@ defmodule Bonfire.UI.Groups.ExploreLive do
   end
 
   # The URL's `origin` is where the groups are hosted, not the feed's own `origin` filter (where each activity came from). A new origin is a new component id, so the feed reloads.
-  # `/groups/feed` filters by the outboxes of the joined groups and their topics, loaded the first time it shows for an origin and held for its later pages, with `in_groups: [:feed_ids]` in place of the preset's `:joined` subquery. Those are runtime filters, worked out for this reader: the feed's own filters keep the reader's choice, `:joined` with the origin, which is what a saved feed keeps. With no outboxes there are no runtime filters, and `:joined` shows nothing, as empty `feed_ids` would be dropped and leave the feed unscoped
+  # The joined groups' outboxes are held per origin, so later pages don't load them again.
   # Returns `{socket, feed_filters, runtime_filters}`
   defp groups_feed_filters(%{assigns: %{shelf_group_id: group_id}} = socket, _view, _origin)
        when is_binary(group_id) do
     group = Enum.find(socket.assigns.shelf_groups, &(id(&1) == group_id))
-    topics = Categories.list_topics_for_groups([group], current_user: current_user(socket))
 
-    {socket, %{in_groups: [:joined]},
-     %{
-       in_groups: [:feed_ids],
-       feed_ids: Categories.group_feed_ids(group, Map.get(topics, group_id, []))
-     }}
+    {feed_filters, runtime_filters} = GroupUpdates.group_filters(group, current_user(socket))
+    {socket, feed_filters, runtime_filters}
   end
 
   defp groups_feed_filters(socket, :feed, origin) do
@@ -420,30 +398,19 @@ defmodule Bonfire.UI.Groups.ExploreLive do
 
     outbox_ids =
       Map.get_lazy(held, origin, fn ->
-        Bonfire.Common.Repo.all(
-          Categories.group_outbox_ids_query({:joined, current_user(socket)}, origin_atom(origin))
-        )
+        GroupUpdates.joined_outbox_ids(current_user(socket), origin_atom(origin))
       end)
 
-    socket = assign(socket, joined_outbox_ids: Map.put(held, origin, outbox_ids))
-    feed_filters = %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}
+    {feed_filters, runtime_filters} =
+      GroupUpdates.joined_filters(outbox_ids, origin_atom(origin))
 
-    # case outbox_ids do
-    #   [] -> {socket, %{in_groups: Enum.reject([:joined, origin_atom(origin)], &is_nil/1)}}
-    #   ids -> {socket, %{in_groups: [:feed_ids], feed_ids: ids}}
-    # end
-    # replaced: the held outboxes go in the runtime filters, so saving the feed can't keep them
-    case outbox_ids do
-      [] -> {socket, feed_filters, nil}
-      ids -> {socket, feed_filters, %{in_groups: [:feed_ids], feed_ids: ids}}
-    end
+    {assign(socket, joined_outbox_ids: Map.put(held, origin, outbox_ids)), feed_filters,
+     runtime_filters}
   end
 
   defp groups_feed_filters(socket, _feed_all, origin) do
-    case origin_atom(origin) do
-      nil -> {socket, %{}, nil}
-      origin -> {socket, %{in_groups: [:all, origin]}, nil}
-    end
+    {feed_filters, runtime_filters} = GroupUpdates.all_filters(origin_atom(origin))
+    {socket, feed_filters, runtime_filters}
   end
 
   def handle_event("unarchive", %{"id" => id}, socket) do

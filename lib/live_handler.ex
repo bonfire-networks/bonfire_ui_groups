@@ -409,6 +409,7 @@ defmodule Bonfire.UI.Groups.LiveHandler do
   @doc false
   def handle_info({:joined_groups_changed, {group_id, member?}}, socket) do
     socket = maybe_refresh_hero_page_header(socket, group_id, member?)
+    Bonfire.UI.Groups.WidgetGroupUpdatesLive.joined_groups_changed()
 
     case assigns(socket)[:joined_group_ids] do
       %MapSet{} = joined ->

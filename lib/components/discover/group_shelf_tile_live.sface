@@ -1,0 +1,23 @@
+{#if @select_target}
+  <button
+    type="button"
+    id={@tile_id}
+    title={@title}
+    phx-click="select_updates"
+    phx-target={@select_target}
+    phx-value-view={@view}
+    phx-value-group={@group_id}
+    aria-current={current(@selected)}
+    class={["cursor-pointer" | tile_class(@selected)]}
+  >
+    <#slot />
+  </button>
+{#else}
+  <LinkPatchLive
+    to={ExploreLive.view_path(@view, %{"group" => @group_id})}
+    opts={id: @tile_id, title: @title, "aria-current": current(@selected)}
+    class={tile_class(@selected)}
+  >
+    <#slot />
+  </LinkPatchLive>
+{/if}
