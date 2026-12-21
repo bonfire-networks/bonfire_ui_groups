@@ -7,6 +7,7 @@ defmodule Bonfire.UI.Groups.GroupShelfLive do
   prop selected_id, :string, default: nil
   @doc "`:feed` or `:feed_all`"
   prop view, :atom, default: :feed
+
   @doc "Set to switch the posts in place instead of linking, see `Bonfire.UI.Groups.GroupShelfTileLive`"
   prop select_target, :any, default: nil
 
