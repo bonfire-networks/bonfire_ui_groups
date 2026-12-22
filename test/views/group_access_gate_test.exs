@@ -335,7 +335,7 @@ defmodule Bonfire.UI.Groups.GroupAccessGateTest do
       |> recycle()
       |> get_conn_render(if(to_query, do: "#{to_path}?#{to_query}", else: to_path))
       # the not-found page, reached on purpose: `mounted/3` refuses a group this visitor may not see, and says so
-      |> assert_has("#error-headline", text: "Not found")
+      |> assert_has("#error-headline", text: "Not Found")
       # not the crash `GroupLive.mount/3` used to hit by reading a `:category` that was never assigned
       |> refute_has("#error-headline", text: "unexpected")
       |> refute_has("[data-id=feed]")
