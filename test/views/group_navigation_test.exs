@@ -21,9 +21,9 @@ defmodule Bonfire.UI.Groups.GroupNavigationTest do
     |> visit("/group/#{group.character.username}")
     |> assert_has("#{section} [data-role='sidebar-group']", timeout: 1_000)
     # the section's heading is the link to all groups (it replaced an "All groups" item)
-    |> assert_has("#{section} a[href='/groups']", text: "Your groups", count: 1)
-    # and the compass beside "+" (the prototype's header)
-    |> assert_has("#{section} [data-role='sidebar-groups-explore'][href='/groups']")
+    |> assert_has("#{section} a[href='/groups']", text: "Groups", count: 1)
+    # and the compass beside "+" (the prototype's header) leads to discovering groups
+    |> assert_has("#{section} [data-role='sidebar-groups-explore'][href='/groups/discover']")
     |> assert_has("#{section} [data-role='group_tile']")
     # no collapse toggle: the group rows aren't inside a <details>
     |> refute_has("details [data-role='sidebar-group']")
