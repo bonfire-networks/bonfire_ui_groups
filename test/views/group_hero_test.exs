@@ -378,11 +378,12 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> refute_has(@visitor)
     end
 
-    test "the group's moderator sees Moderator as the status, not among the actions, and a settings gear", %{
-      group: group,
-      creator: creator,
-      creator_account: account
-    } do
+    test "the group's moderator sees Moderator as the status, not among the actions, and a settings gear",
+         %{
+           group: group,
+           creator: creator,
+           creator_account: account
+         } do
       conn(user: creator, account: account)
       |> visit(group_path(group))
       |> assert_has(

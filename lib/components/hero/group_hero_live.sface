@@ -111,7 +111,7 @@
                 html={rich(summary)}
                 class="mt-2.5 prose !text-[0.9375rem] max-w-none [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
               />
-            {/case}
+          {/case}
         </div>
         <Bonfire.UI.Groups.GroupHeroActionsLive
           :if={@actions and not @compact}

@@ -60,11 +60,7 @@
         {/if}
       </li>
     {/for}
-    <li
-      :if={@can_create_topic}
-      data-role="group-topics-new"
-      class="shrink-0"
-    >
+    <li :if={@can_create_topic} data-role="group-topics-new" class="shrink-0">
       <Bonfire.UI.Groups.NewTopicButtonLive group={@group} />
     </li>
   </ul>

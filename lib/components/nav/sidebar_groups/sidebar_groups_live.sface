@@ -11,17 +11,17 @@
           {!-- the label is the link to all groups, as the compass beside "+" is --}
           <LinkLive
             to="/groups"
-            label={l("All groups")}
+            label={l("My groups")}
             class="inline-flex items-center gap-1.5 -ml-1 px-1 min-h-8 rounded-selector text-xs font-bold text-muted hover:text-base-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [@media(pointer:coarse)]:min-h-9"
           >
-            {l("Your groups")}
+            {l("Groups")}
             <span :if={rows != []} data-role="sidebar-groups-count" class="font-medium text-subtle">{length(rows)}</span>
           </LinkLive>
           <div class="flex gap-0.5">
             <LinkLive
-              to="/groups"
-              label={l("All groups")}
-              opts={[title: l("All groups"), "data-role": "sidebar-groups-explore"]}
+              to="/groups/discover"
+              label={l("Discover groups")}
+              opts={[title: l("Discover groups"), "data-role": "sidebar-groups-explore"]}
               class="flex size-8 items-center justify-center rounded-selector text-muted hover:bg-fill hover:text-base-content focus-ring [@media(pointer:coarse)]:size-9"
             >
               <#Icon iconify="ph:compass" class="size-4" />
