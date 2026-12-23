@@ -121,10 +121,11 @@
                 sensitive_notice={e(assigns, :sensitive_notice?, false)}
               />
               {!-- under the topic tabs, the selected topic's address (copyable, as the group's is in the header) and its description; `character.peered` and `profile` are loaded by `Bonfire.Classify.LiveHandler` --}
-              <div :if={@type == :topic and @frame_group} data-role="group-topic-info" class="px-4 pb-3">
+              <div :if={@type == :topic and @frame_group} data-role="group-topic-info" class="px-4 pt-1 pb-3">
                 <StatelessComponent
                   module={maybe_component(Bonfire.UI.Topics.TopicAboutLive, @__context__)}
                   category={@category}
+                  address_class="block w-fit text-xs text-muted transition-colors hover:text-base-content"
                 />
               </div>
               {!-- inside a group the topic's chip carries its name and actions, so only a standalone topic gets its own header --}

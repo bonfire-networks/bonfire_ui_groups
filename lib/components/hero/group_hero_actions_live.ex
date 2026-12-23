@@ -11,6 +11,8 @@ defmodule Bonfire.UI.Groups.GroupHeroActionsLive do
   @doc "The viewer's pin state for the ⋯ menu: `instance`, `sidebar` and `can_pin_instance`, from `Bonfire.Classify.LiveHandler`."
   prop pins, :map, default: %{instance: false, sidebar: false, can_pin_instance: false}
 
+  prop class, :css_class, default: "sm:ml-auto"
+
   def render(assigns) do
     assigns
     |> assign(

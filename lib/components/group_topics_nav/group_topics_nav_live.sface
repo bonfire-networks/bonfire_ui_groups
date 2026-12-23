@@ -1,17 +1,16 @@
 <nav
-  :if={show?(@topics, @can_create_topic)}
+  :if={show?(@topics)}
   data-id="group_topics"
   aria-label={topics_label(@group)}
-  class={"relative flex min-w-0 items-center gap-1", "pr-4 lg:pr-6": @topics != []}
+  class="relative flex min-w-0 items-center gap-1 pr-4 lg:pr-6"
 >
-  {!-- with no topics the list holds only New topic, as a full-width bar: a lone chip at the edge of an empty row reads as unbalanced --}
   <ul
     id={"group-topics-#{id(@group)}"}
     data-role="group-topics-list"
     phx-hook="ScrollRow"
-    class={list_class(@topics)}
+    class="peer flex min-w-0 flex-1 list-none gap-1.5 overflow-x-auto pt-3 pb-1.5 pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >
-    <li :if={@topics != []} class="shrink-0">
+    <li class="shrink-0">
       {!-- the plain path: this patches within `GroupLive`, which keeps the entry page in its state. Replaced: to={Bonfire.Classify.Web.GroupNavigation.link(path(@group), @group_return_to)} --}
       <LinkPatchLive
         to={path(@group)}
@@ -64,32 +63,17 @@
     <li
       :if={@can_create_topic}
       data-role="group-topics-new"
-      class={"shrink-0": @topics != [], "flex-1": @topics == []}
+      class="shrink-0"
     >
-      <StatelessComponent
-        module={maybe_component(Bonfire.UI.Topics.NewTopicLive, @__context__)}
-        id="new_topic_chips"
-        parent={@group}
-        label={l("New topic")}
-        open_modal_wrapper_class="flex"
-        open_btn_wrapper_class={new_topic_class(@topics == [])}
-      >
-        <:open_btn>
-          <#Icon :if={@topics == []} iconify="ph:plus-circle" class="size-4 shrink-0" />
-          <#Icon :if={@topics != []} iconify="ph:plus-bold" class="size-3.5 shrink-0" />
-          <span>{l("New topic")}</span>
-        </:open_btn>
-      </StatelessComponent>
+      <Bonfire.UI.Groups.NewTopicButtonLive group={@group} />
     </li>
   </ul>
   {!-- edge fades as overlays, not a `mask-image` on the list: a mask clips every descendant, including the current chip's `fixed` menu --}
   <span
-    :if={@topics != []}
     aria-hidden="true"
     class="pointer-events-none absolute inset-y-0 left-0 w-12 bg-linear-to-r from-base-100 opacity-0 transition-opacity peer-data-[fade-start]:opacity-100"
   />
   <span
-    :if={@topics != []}
     aria-hidden="true"
     class="pointer-events-none absolute inset-y-0 right-4 w-12 bg-linear-to-l from-base-100 opacity-0 transition-opacity peer-data-[fade-end]:opacity-100 lg:right-6"
   />

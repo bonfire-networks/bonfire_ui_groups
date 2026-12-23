@@ -42,8 +42,9 @@
           {@shown_address}
       {/case}
     </span>
-    <span data-role="copy-icon" class="shrink-0 mt-0.5"><#Icon iconify="ph:copy-duotone" class="size-4" /></span>
-    <span data-role="copied-icon" class="hidden shrink-0 mt-0.5 text-success"><#Icon iconify="ph:check-bold" class="size-4" /></span>
+    {!-- sized and centred from the text (16px beside `text-sm`), so it fits whatever size the caller's `class` sets --}
+    <span data-role="copy-icon" class="shrink-0 h-[1lh] content-center opacity-70"><#Icon iconify="ph:copy-duotone" class="size-[1.15em]" /></span>
+    <span data-role="copied-icon" class="hidden shrink-0 h-[1lh] content-center text-success"><#Icon iconify="ph:check-bold" class="size-[1.15em]" /></span>
   </:trigger>
   <li class="menu-title" data-role="group-address-heading">{l("Copy address as")}</li>
   {!-- one row per form, the saved one first; a signed-in user's pick is also saved (the click goes to the live handler as well as to the `Copy` hook, which copies client-side); a guest's pick is only copied. The link row only copies, and shows a label rather than the URL (it is in the `title`). Before this, the rows showed only a prefix and a label (`!…` "Lemmy, PieFed, Mbin…", `@…` "Mastodon and others", the link icon and "Link") --}

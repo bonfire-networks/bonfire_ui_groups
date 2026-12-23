@@ -66,6 +66,15 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> refute_has(@member)
     end
 
+    test "the group's name comes before the actions in the page, so it is read first", %{
+      group: group
+    } do
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} [data-role=group-hero-text] h1", text: "Reading together")
+      |> assert_has("#{@hero} [data-role=group-hero-text] ~ [data-role=group-hero-actions]")
+    end
+
     test "the username is shown without the instance when the instance does not federate", %{
       group: group
     } do
@@ -89,6 +98,26 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       conn()
       |> get_conn_render(group_path(group))
       |> assert_has("#{@hero} [data-role=group-address]")
+    end
+
+    test "a username that repeats the name is hidden when the instance does not federate, and stays in the address when it does",
+         %{creator: creator} do
+      group = Simulate.fake_group!(creator, %{name: "Memes", visibility: "global"})
+      {:ok, group} = Categories.get(id(group), [:default, skip_boundary_check: true])
+      name = group.character.username
+
+      {:ok, _} = Categories.update(creator, group, %{profile: %{name: name}})
+
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} [data-role=group-address]")
+
+      Process.put(:federating, false)
+
+      conn()
+      |> get_conn_render(group_path(group))
+      |> assert_has("#{@hero} h1", text: name)
+      |> refute_has("#{@hero} [data-role=group-username]")
     end
 
     test "the address is shown in full, with no prefix, and copies in three forms", %{
@@ -344,19 +373,23 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> visit(group_path(group))
       |> assert_has(@member)
       |> assert_has("#{@hero} [data-role=group-hero-status]", text: "Joined")
-      |> refute_has("#{@hero} [data-role=group-hero-actions] button", text: "Joined")
+      |> refute_has("#{@hero} [data-role=group-hero-actions]", text: "Joined")
       |> assert_has("#{@hero} [data-role=group-hero-more]", text: "Leave group")
       |> refute_has(@visitor)
     end
 
-    test "the group's moderator sees Moderator as the status, and a settings gear", %{
+    test "the group's moderator sees Moderator as the status, not among the actions, and a settings gear", %{
       group: group,
       creator: creator,
       creator_account: account
     } do
       conn(user: creator, account: account)
       |> visit(group_path(group))
-      |> assert_has("#{@member} [data-role=group-hero-status]", text: "Moderator")
+      |> assert_has(
+        "#{@member} [data-role=group-hero-info] [data-role=group-hero-status]",
+        text: "Moderator"
+      )
+      |> refute_has("#{@hero} [data-role=group-hero-actions]", text: "Moderator")
       |> assert_has("#{@hero} [data-role=group-hero-actions] a[aria-label='Manage']")
       |> refute_has("#{@hero} [data-role=group-hero-more]", text: "Group settings")
     end

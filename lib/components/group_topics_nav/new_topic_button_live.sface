@@ -1,0 +1,13 @@
+<StatelessComponent
+  module={maybe_component(Bonfire.UI.Topics.NewTopicLive, @__context__)}
+  id="new_topic_chips"
+  parent={@group}
+  label={l("New topic")}
+  open_modal_wrapper_class="flex"
+  open_btn_wrapper_class={[Bonfire.UI.Groups.GroupTopicsNavLive.new_topic_class(), @class]}
+>
+  <:open_btn>
+    <#Icon iconify="ph:plus-bold" class="size-3.5 shrink-0" />
+    <span>{l("New topic")}</span>
+  </:open_btn>
+</StatelessComponent>

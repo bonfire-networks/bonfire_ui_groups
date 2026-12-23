@@ -330,12 +330,13 @@ defmodule Bonfire.UI.Groups.GroupAccessGateTest do
       # `mounted/3` refuses the group by sending the visitor to the not-found page, which `get_conn_render` does not follow: the browser does, so the test fetches the page the redirect names, as the same visitor
       refused = get(conn(), path)
       %URI{path: to_path, query: to_query} = URI.parse(redirected_to(refused))
+      assert to_path == "/error/not_found"
 
       refused
       |> recycle()
       |> get_conn_render(if(to_query, do: "#{to_path}?#{to_query}", else: to_path))
       # the not-found page, reached on purpose: `mounted/3` refuses a group this visitor may not see, and says so
-      |> assert_has("#error-headline", text: "Not found")
+      |> assert_has("#error-headline", text: "Not Found")
       # not the crash `GroupLive.mount/3` used to hit by reading a `:category` that was never assigned
       |> refute_has("#error-headline", text: "unexpected")
       |> refute_has("[data-id=feed]")

@@ -1,7 +1,7 @@
 <div
   data-id="profile_main_actions"
   data-role="group-hero-actions"
-  class="flex items-center gap-2 sm:ml-auto"
+  class={"flex items-center gap-2", @class}
 >
   {!-- the main action: last on wide screens (as on X), first and widest on a phone --}
   {#if @variant == "visitor"}
@@ -38,12 +38,6 @@
       button_class_enabled={round_button_class(true)}
     />
   {#else}
-    <span
-      data-role="group-hero-status"
-      class="order-first flex-1 sm:order-last sm:flex-none inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-divider px-4 text-sm font-medium"
-    >
-      {if @moderator, do: l("Moderator"), else: l("Joined")}
-    </span>
     {!-- the plain path, as a patch: `GroupLive` keeps the entry page in its state. Replaced: <LinkLive to={Bonfire.Classify.Web.GroupNavigation.link("#{path(@group)}/settings", @group_return_to)}> --}
     <LinkPatchLive
       :if={@moderator}

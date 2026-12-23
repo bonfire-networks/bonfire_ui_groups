@@ -43,30 +43,23 @@ defmodule Bonfire.UI.Groups.GroupTopicsNavLive do
   end
 
   @doc """
-  Whether to show the row: when there are topics, or when the viewer may create the first one.
+  Whether to show the row: only once there are topics. Until then New topic is on the header's member line (`Bonfire.UI.Groups.GroupHeroLive`), as a row for it alone took too much room.
 
-      iex> Bonfire.UI.Groups.GroupTopicsNavLive.show?([], false)
+      iex> Bonfire.UI.Groups.GroupTopicsNavLive.show?([])
       false
-      iex> Bonfire.UI.Groups.GroupTopicsNavLive.show?([], true)
+      iex> Bonfire.UI.Groups.GroupTopicsNavLive.show?([%{id: "01M5A1RS1M5A1RS1M5A1RS1M5"}])
       true
   """
-  def show?(topics, can_create_topic), do: (is_list(topics) and topics != []) or can_create_topic
+  def show?(topics), do: is_list(topics) and topics != []
 
   def topics_label(group),
     do: l("Topics in %{name}", name: e(group, :profile, :name, l("this group")))
-
-  def list_class([]), do: "flex min-w-0 flex-1 list-none gap-1.5 px-4 py-1"
-
-  def list_class(_topics),
-    do:
-      "peer flex min-w-0 flex-1 list-none gap-1.5 overflow-x-auto pt-3 pb-1.5 pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 
   # the `::before` stretches the 32px pill's touch target to 44px without making it look chunky
   @chip_base "relative flex h-8 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary "
 
   @doc "A chip's classes; `current` for the chip of the page being shown."
   def chip_class(current) do
-    # `tap-feedback` here, not in `@chip_base`: New topic shares the base and can be a full-width bar, which mustn't scale
     @chip_base <>
       "tap-feedback " <>
       if(current,
@@ -75,18 +68,6 @@ defmodule Bonfire.UI.Groups.GroupTopicsNavLive do
       )
   end
 
-  @doc """
-  The New topic button's classes. With no topics yet it's a full-width bar, muted so it stays quieter than the composer right below it; otherwise a ghost chip at the end of the topic chips, so it scrolls with them rather than competing for the row.
-
-      iex> Bonfire.UI.Groups.GroupTopicsNavLive.new_topic_class(true) =~ "justify-center"
-      true
-      iex> Bonfire.UI.Groups.GroupTopicsNavLive.new_topic_class(false) =~ "rounded-full"
-      true
-  """
-  def new_topic_class(true = _empty),
-    do:
-      "flex w-full items-center justify-center gap-1.5 rounded-box py-2.5 text-sm font-medium text-muted transition-colors cursor-pointer bg-fill hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-
-  def new_topic_class(false),
-    do: @chip_base <> "text-muted hover:bg-fill hover:text-base-content"
+  @doc "The New topic button's classes: a ghost chip, quieter than the topics, at the end of their row or on the header's member line."
+  def new_topic_class, do: @chip_base <> "text-muted hover:bg-fill hover:text-base-content"
 end

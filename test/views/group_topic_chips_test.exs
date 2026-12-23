@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupTopicChipsTest do
   @moduledoc """
-  A group's topics are a row of chips under the header, at every width (`Bonfire.UI.Groups.GroupTopicsNavLive`): "All", then one chip per topic, and a "New topic" button pinned at the right, outside the scrolling chips, for whoever may create one. With no topics, someone who may create one sees just the button, so the first topic is easy to start; everyone else sees no row. It replaces the sidebar Topics widget.
+  A group's topics are a row of chips under the header, at every width (`Bonfire.UI.Groups.GroupTopicsNavLive`): "All", then one chip per topic, and a "New topic" button as the last chip, for whoever may create one. With no topics there is no row, and the button is on the header's member line, so the first topic is easy to start. It replaces the sidebar Topics widget.
   """
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
@@ -11,7 +11,8 @@ defmodule Bonfire.UI.Groups.GroupTopicChipsTest do
   alias Bonfire.Classify.Simulate
 
   @row "[data-id=group_hero] [data-id=group_topics]"
-  @new_topic "#{@row} [data-role=group-topics-new] #new_topic_chips [data-role=open_modal]"
+  @new_topic_button "[data-role=group-topics-new] #new_topic_chips [data-role=open_modal]"
+  @new_topic "[data-id=group_hero] #{@new_topic_button}"
 
   setup do
     account = fake_account!()
@@ -30,15 +31,15 @@ defmodule Bonfire.UI.Groups.GroupTopicChipsTest do
   defp group_path(group), do: "/group/#{group.character.username}"
 
   describe "for someone who can create topics" do
-    test "an empty group shows just the New topic button", %{
+    test "an empty group shows New topic on the member line, and no topics row", %{
       account: account,
       creator: creator,
       group: group
     } do
       conn(user: creator, account: account)
       |> visit(group_path(group))
-      |> assert_has(@new_topic, text: "New topic")
-      |> refute_has("#{@row} #group-topic-all")
+      |> assert_has("[data-role=group-hero-info] #{@new_topic_button}", text: "New topic")
+      |> refute_has(@row)
     end
 
     test "a group with topics shows All, the topics, and New topic as the last chip",

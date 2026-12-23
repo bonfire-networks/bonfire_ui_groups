@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupHeroLive do
   @moduledoc """
-  The group page header: banner, avatar, name, address, description, then a row with the member count and the actions. Folded behind a toggle for a member who turned on `compact?/2`'s setting. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
+  The group page header: banner, avatar with the actions beside it, name, address, description, then a line with the member count, the viewer's membership and New topic (in the topic row instead once there are topics). Folded behind a toggle for a member who turned on `compact?/2`'s setting, whose actions stay on the member line so folding doesn't hide them. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
 
   The banner shows at its stored 3:1 ratio (`Bonfire.Files.BannerUploader`). Which actions show is the viewer's membership (`my_membership`, from `Bonfire.Classify.LiveHandler`), not `view_mode`: a non-member of an open public group can read everything and still needs Join.
   """
@@ -37,7 +37,7 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc "On a topic page inside the group, that topic, whose chip is current and opens its actions."
   prop selected_topic, :any, default: nil
 
-  @doc "Offer New topic in the topic row, see `Bonfire.Classify.can_create_topic?/2`."
+  @doc "Offer New topic, see `Bonfire.Classify.can_create_topic?/2`."
   prop can_create_topic, :boolean, default: false
 
   @doc "Offer Topic settings in the selected chip's menu, decided by the page."
@@ -50,10 +50,14 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   prop pins, :map, default: %{instance: false, sidebar: false, can_pin_instance: false}
 
   def render(assigns) do
+    banner_url = Media.banner_url(assigns.group, fallback: false)
+
     assigns
     |> assign(
       avatar_url: Bonfire.UI.Common.NavTileLive.uploaded_avatar_url(assigns.group),
-      banner_url: Media.banner_url(assigns.group, fallback: false),
+      banner_url: banner_url,
+      cover?: is_binary(banner_url) or not is_nil(band_class(assigns.group)),
+      moderator: moderator?(current_user_id(assigns[:__context__]), assigns.moderators),
       variant: variant(assigns.my_membership),
       # `group` has `character: [:peered]` preloaded by the page (`load_category/4`)
       remote: not maybe_apply(Bonfire.Social, :is_local?, [assigns.group], fallback_return: true),
@@ -85,6 +89,19 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc "The CSS class of the swatch the group has set for its colour, nil if it has none (or its settings are not loaded): then its hero has no band."
   def band_class(group),
     do: group |> Bonfire.Classify.Appearance.own_colour() |> Bonfire.Common.Swatches.class()
+
+  @doc """
+  Whether the group's username only repeats its name, so showing it under the name adds nothing.
+
+      iex> Bonfire.UI.Groups.GroupHeroLive.username_repeats_name?(%{profile: %{name: "Memes"}, character: %{username: "memes"}})
+      true
+      iex> Bonfire.UI.Groups.GroupHeroLive.username_repeats_name?(%{profile: %{name: "Seed swap"}, character: %{username: "Seed_swap"}})
+      false
+  """
+  def username_repeats_name?(group) do
+    String.downcase(e(group, :profile, :name, "")) ==
+      String.downcase(e(group, :character, :username, ""))
+  end
 
   @doc """
   The avatars in the members pill: the first members for whoever may see the list, else the (already loaded) moderators, as the members tab lists only those to them.
