@@ -112,7 +112,7 @@ defmodule Bonfire.UI.Groups.GroupModerationInboxTest do
     |> refute_has("[data-id=feed] article", text: "Just an ordinary post")
   end
 
-  # the rows about the group (its follows, the join request) show its card with a follow toggle beside Join; the toggle's bell, "notify me about new posts", waits for a follow there, also for a local group
+  # the rows about the group (its follows, the join request) show its card with a follow toggle beside Join; the toggle's bell, "notify me", waits for a follow there, also for a local group
   test "the follow toggle on the group's card in the moderation inbox shows its bell only once following",
        %{
          group: group,
