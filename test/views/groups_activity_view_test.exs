@@ -502,7 +502,9 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
         |> assert_feed_order(@quiet_post, @replied_post)
         |> click_button("[data-role=feed_order_option]", "Most replied")
         |> wait_async()
-        |> assert_has("[data-role=feed_order_option][phx-value-feed_order=reply_count][aria-pressed=true]")
+        |> assert_has(
+          "[data-role=feed_order_option][phx-value-feed_order=reply_count][aria-pressed=true]"
+        )
         |> assert_has("[data-id=feed] article", text: @replied_post)
         |> refute_has("[data-id=feed] article", text: @quiet_post)
       end
