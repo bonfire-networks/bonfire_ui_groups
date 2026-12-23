@@ -302,7 +302,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
     |> visit("/groups/feed")
     |> wait_async()
     |> assert_has("[data-id=feed] article", text: "A post in the joined group")
-    |> click_button("[data-role=open_modal]", "More filters")
+    |> click_button("[data-role=open_modal]", "Filters")
     |> click_button("[data-toggle='boost'] button", "Hide")
     |> wait_async()
     |> refute_has("[data-id=feed] article", text: "A post in the joined group")
@@ -358,21 +358,21 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
   end
 
   # the feed's own Origin would empty a feed limited to group outboxes
-  test "the feed views have no Origin in More filters", %{
+  test "the feed views have no Origin in Filters", %{
     account: account,
     me: me
   } do
     conn(user: me, account: account)
     |> visit("/feed/local")
     |> wait_async()
-    |> click_button("[data-role=open_modal]", "More filters")
+    |> click_button("[data-role=open_modal]", "Filters")
     |> assert_has("[data-row=origin]")
 
     for path <- ["/groups/feed", "/groups/feed/all"] do
       conn(user: me, account: account)
       |> visit(path)
       |> wait_async()
-      |> click_button("[data-role=open_modal]", "More filters")
+      |> click_button("[data-role=open_modal]", "Filters")
       |> assert_has("[data-row=hashtags]")
       |> refute_has("[data-row=origin]")
     end
@@ -440,7 +440,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
 
         # Under the `:addressed` strategy, Origin becomes a locality-bucket check that no group-outbox row matches, so it empties outbox-limited feeds; it passes under `or_filter`
         @tag :todo
-        test "#{path}: More filters' origin #{label} shows only its group's post", %{
+        test "#{path}: Filters' origin #{label} shows only its group's post", %{
           account: account,
           me: me
         } do
@@ -449,7 +449,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
           |> wait_async()
           |> assert_has("[data-id=feed] article", text: @local_post)
           |> assert_has("[data-id=feed] article", text: @remote_post)
-          |> click_button("[data-role=open_modal]", "More filters")
+          |> click_button("[data-role=open_modal]", "Filters")
           |> click_button("#{@origin_scope} [role=radio]", unquote(label))
           |> wait_async()
           |> assert_has("[data-id=feed] article", text: unquote(shown))
@@ -500,9 +500,9 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
         |> visit(unquote(path))
         |> wait_async()
         |> assert_feed_order(@quiet_post, @replied_post)
-        |> PhoenixTest.select("Sort", option: "Most replied")
+        |> click_button("[data-role=feed_order_option]", "Most replied")
         |> wait_async()
-        |> assert_has("select[name=feed_order] option[value=reply_count][selected]")
+        |> assert_has("[data-role=feed_order_option][phx-value-feed_order=reply_count][aria-pressed=true]")
         |> assert_has("[data-id=feed] article", text: @replied_post)
         |> refute_has("[data-id=feed] article", text: @quiet_post)
       end
@@ -554,7 +554,7 @@ defmodule Bonfire.UI.Groups.GroupsActivityViewTest do
       |> wait_async()
       |> assert_has("[data-id=feed] article", text: "A post in the other group")
       |> refute_has("[data-role=feed_advanced_filters]")
-      |> refute_has("select[name=feed_order]")
+      |> refute_has("[data-role=feed_order_option]")
     end
 
     # with no origin menu to change it, a guest's origin is this instance

@@ -71,7 +71,7 @@ defmodule Bonfire.UI.Groups.GroupFeedPresetsUITest do
     |> visit("/feed/my_groups")
     |> wait_async()
     |> assert_has("[data-id=feed] article", text: "A post in the joined group")
-    |> click_button("[data-role=open_modal]", "More filters")
+    |> click_button("[data-role=open_modal]", "Filters")
     |> click_button("[data-toggle='boost'] button", "Hide")
     |> wait_async()
     |> refute_has("[data-id=feed] article", text: "A post in the joined group")

@@ -57,7 +57,7 @@ defmodule Bonfire.UI.Groups.SavedGroupFeedTest do
     |> visit("/settings/user/feeds")
     |> visit(Bonfire.UI.Social.FeedNavigation.build_path(name))
     |> wait_async()
-    |> assert_has("#feed-description-title", text: name)
+    |> assert_has("h1[data-role=page_title]", text: name)
   end
 
   defp saved_filters(me, name) do
