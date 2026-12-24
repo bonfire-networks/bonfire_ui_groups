@@ -14,6 +14,12 @@ defmodule Bonfire.UI.Groups.GroupPreviewPostTest do
     Process.put(:federating, false)
     Process.put([:bonfire, :feed_live_update_many_preload_mode], :inline)
 
+    # with the restricted screen off and no wording set, whatever the flavour's config says: a test that needs them sets its own
+    restricted = [Bonfire.UI.Social.RestrictedContentLive]
+    previous = Bonfire.Common.Config.get(restricted, nil, :bonfire_ui_social)
+    on_exit(fn -> Bonfire.Common.Config.put(restricted, previous, :bonfire_ui_social) end)
+    Bonfire.Common.Config.put(restricted, [], :bonfire_ui_social)
+
     creator = fake_user!(fake_account!())
 
     group =
