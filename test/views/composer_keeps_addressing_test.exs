@@ -172,10 +172,14 @@ defmodule Bonfire.UI.Groups.ComposerKeepsAddressingTest do
       path = "/post/#{id(post)}"
 
       composer = open_reply(conn, path, post)
-      assert form_params(reconnect(conn, path, composer.view))["smart_input_opts"]["open"] == "true"
+
+      assert form_params(reconnect(conn, path, composer.view))["smart_input_opts"]["open"] ==
+               "true"
 
       composer.view |> element("#minimize_composer_button") |> render_click()
-      assert form_params(reconnect(conn, path, composer.view))["smart_input_opts"]["open"] == "false"
+
+      assert form_params(reconnect(conn, path, composer.view))["smart_input_opts"]["open"] ==
+               "false"
     end
 
     test "a reply to a post deleted meanwhile can't be posted until I choose who it's for", %{
@@ -380,6 +384,7 @@ defmodule Bonfire.UI.Groups.ComposerKeepsAddressingTest do
       |> Floki.find("#inline_composer_placeholder_open[phx-target='#smart_input']")
 
     [js] = Floki.attribute(button, "phx-click")
+
     ["push", %{"event" => event, "value" => value}] =
       js |> Jason.decode!() |> Enum.find(&match?(["push", _], &1))
 
