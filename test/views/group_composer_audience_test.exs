@@ -31,6 +31,8 @@ defmodule Bonfire.UI.Groups.GroupComposerAudienceTest do
       # the title appears once posting in a group, and is recommended there: without one, threadiverse servers list the post as a short post rather than a thread, and a title added later won't change that
       assert has_element?(composer, "#smart_input_post_title:not(.hidden) #composer_post_title")
       assert has_element?(composer, "#composer_post_title[placeholder=Recommended]")
+      # on phones the label steps aside, so the field itself says what it is
+      assert has_element?(composer, "[data-role=title_hint]", "Title (recommended)")
       refute has_element?(composer, "[data-group-audience=public]")
       composer |> element("[data-group-audience=moderators]") |> render_click()
       assert has_element?(composer, "#composer_group_visibility_trigger", "Group moderators only")
@@ -222,7 +224,8 @@ defmodule Bonfire.UI.Groups.GroupComposerAudienceTest do
                "#composer_audience_picker_trigger [data-role=destination_topic]"
              )
 
-      assert has_element?(composer, "[data-role=post_in_whole_group][aria-pressed=true]")
+      open_menu(composer, "composer_audience_picker")
+      assert has_element?(composer, "[data-audience-group='#{group.id}'][aria-pressed=true]")
 
       composer
       |> element("[data-audience-topic='#{topic.id}']", "Design feedback")
@@ -240,7 +243,7 @@ defmodule Bonfire.UI.Groups.GroupComposerAudienceTest do
       assert has_element?(composer, "[data-audience-topic='#{topic.id}'][aria-pressed=true]")
 
       composer
-      |> element("[data-role=post_in_whole_group]")
+      |> element("[data-audience-group='#{group.id}']")
       |> render_click()
 
       composer

@@ -25,7 +25,12 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
 
       # a note is the base: the type menu shows the note, first and current, in the header and the phone bar
       assert has_element?(composer, "#composer_type_menu_trigger[aria-label='Post type: Post']")
-      assert has_element?(composer, "#bar_composer_type_menu_trigger")
+      # phones: the title is the menu, so there is no title next to it
+      assert has_element?(
+               composer,
+               "#bar_composer_type_menu_trigger[aria-label='Post type: Post']",
+               "Post"
+             )
 
       assert has_element?(
                composer,
@@ -115,11 +120,6 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
       assert has_element?(composer, "[data-role=action_exceptions_reply]", "Allow exceptions")
       composer |> element("#customize_boundary_live [data-role=save_boundary]") |> render_click()
       open_menu(composer, "composer_visibility_picker")
-
-      composer
-      |> element("#composer_visibility_picker_search")
-      |> render_change(%{"search" => "Public"})
-
       assert has_element?(composer, "[data-audience-preset=public]")
       composer |> element("#define_permissions button[data-role=open_modal]") |> render_click()
       assert has_element?(composer, "#customize_boundary_live [data-role=action_toggle_reply]")
@@ -214,6 +214,9 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
       assert has_element?(composer, "header #composer_close #close_composer_button")
       refute has_element?(composer, "#discard_composer")
 
+      open_menu(composer, "composer_visibility_picker")
+      composer |> element("[data-audience-preset=local]") |> render_click()
+
       composer
       |> element("#smart_input_form")
       |> render_change(%{
@@ -228,14 +231,85 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
 
       refute has_element?(composer, "#close_composer_button")
 
-      # the sheet offers a way back, not only Discard
+      # the question offers to keep the draft, not only Discard
       composer
       |> element("header #composer_close #discard_composer button[data-role=open_modal]")
       |> render_click()
 
-      assert has_element?(composer, "#keep_editing", "Keep editing")
+      composer |> element("#keep_draft", "Keep draft") |> render_click()
+
+      assert has_element?(composer, "#persistent_modal.modal-closed")
+      assert has_element?(composer, "input[name='smart_input_opts[open]'][value=false]")
+      # still a draft: the text itself is in the browser's editor
+      assert has_element?(composer, "header #composer_close #discard_composer")
+
+      # reopened, it is still for who I chose
+      composer |> element("#composer_draft_bar") |> render_click()
+      assert has_element?(composer, "input[name='to_boundaries[]'][value=local]")
       render(view)
     end)
+  end
+
+  test "without a connection, a post says its text is kept once there is some", %{conn: conn} do
+    conn
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      # the browser shows it (composer_connection_live.hooks.js)
+      line = "[role=status] [data-role=composer_connection][hidden]"
+
+      assert has_element?(composer, line, "You are offline.")
+      refute has_element?(composer, line, "Your text is kept.")
+
+      composer
+      |> element("#smart_input_form")
+      |> render_change(%{"post" => %{"post_content" => %{"html_body" => "A draft"}}})
+
+      assert has_element?(composer, line, "You are offline. Your text is kept.")
+      render(view)
+    end)
+  end
+
+  test "the type menus tick the current type", %{conn: conn} do
+    conn
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+
+      for menu <- ["#composer_type_menu", "#bar_composer_type_menu"] do
+        assert has_element?(
+                 composer,
+                 "#{menu} button[aria-current=true] [iconify='heroicons:check']"
+               )
+
+        refute has_element?(
+                 composer,
+                 "#{menu} button:not([aria-current]) [iconify='heroicons:check']"
+               )
+      end
+
+      render(view)
+    end)
+  end
+
+  test "on phones the title is plain text when there is only one type" do
+    alias Bonfire.UI.Common.SmartInput.LiveHandler
+
+    for type <- LiveHandler.tray_types(LiveHandler.active_smart_input_component(nil, nil)) do
+      Process.put([Application.get_application(type), type, :modularity], :disabled)
+      Bonfire.Common.Extend.clear_modularity_cache(type)
+    end
+
+    html =
+      render_component(&Bonfire.UI.Common.ComposerTypeMenuLive.render/1, %{
+        id_prefix: "bar_",
+        as_title: true,
+        smart_input_opts: %{},
+        __context__: %{}
+      })
+
+    assert html =~ "Post"
+    refute html =~ "bar_composer_type_menu"
   end
 
   test "articles show only the title by default and offer the summary from the more menu", %{
@@ -253,6 +327,7 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
       assert has_element?(composer, "#smart_input_post_title:not(.hidden) #composer_post_title")
       # outside a group the title stays optional
       assert has_element?(composer, "#composer_post_title[placeholder=Optional]")
+      assert has_element?(composer, "[data-role=title_hint]", "Title (optional)")
       assert has_element?(composer, "#smart_input_summary.hidden")
 
       composer |> element("#summary_btn") |> render_click()

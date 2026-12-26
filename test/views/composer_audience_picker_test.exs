@@ -2,6 +2,88 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
 
+  test "a short list of audiences has no search field, and each says who it reaches" do
+    account = fake_account!()
+    user = fake_user!(account)
+    group = Bonfire.Classify.Simulate.fake_group!(user, %{name: "Only collective"})
+    {:ok, _} = Bonfire.Boundaries.Circles.create(user, "Close friends")
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      open_menu(composer, "composer_visibility_picker")
+      assert has_element?(composer, "[data-audience-group='#{group.id}']")
+      refute has_element?(composer, "#composer_visibility_picker_search")
+
+      for slug <- Bonfire.Boundaries.Presets.preset_order() do
+        assert has_element?(
+                 composer,
+                 "[data-audience-preset='#{slug}']",
+                 Bonfire.Boundaries.Presets.for_preset(slug).description
+               )
+      end
+
+      composer |> element("[data-audience-group='#{group.id}']") |> render_click()
+
+      offered =
+        composer
+        |> render()
+        |> Floki.parse_document!()
+        |> Floki.attribute("[data-group-audience]", "data-group-audience")
+
+      assert "moderators" in offered
+
+      for slug <- offered do
+        assert has_element?(
+                 composer,
+                 "[data-group-audience='#{slug}']",
+                 Bonfire.Boundaries.Presets.dimension_meta(:default_content_visibility, slug).description
+               )
+      end
+
+      render(view)
+    end)
+  end
+
+  test "choosing an audience closes the menu, while circles keep it open to pick several" do
+    account = fake_account!()
+    user = fake_user!(account)
+    {:ok, circle} = Bonfire.Boundaries.Circles.create(user, "Close friends")
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_visibility_picker")
+
+      # both open above the page, not cut off by the composer
+      assert has_element?(
+               composer,
+               "#composer_visibility_picker[data-close-on-inside-click=true][data-top-layer=true]"
+             )
+
+      assert has_element?(composer, "#composer_audience_picker[data-top-layer=true]")
+      assert has_element?(composer, "[data-audience-circle='#{circle.id}'][data-keep-open]")
+      refute has_element?(composer, "[data-audience-preset][data-keep-open]")
+
+      assert has_element?(composer, "[data-audience-preset] [iconify='ph:eye-duotone']")
+
+      composer
+      |> element("[data-audience-preset]", "Follows")
+      |> render_click()
+
+      # the button shows the same icon as the choice
+      assert has_element?(
+               composer,
+               "#composer_visibility_picker_trigger [iconify='ph:eye-duotone']"
+             )
+
+      render(view)
+    end)
+  end
+
   test "audiences, circles and groups are only loaded once each picker is opened" do
     account = fake_account!()
     user = fake_user!(account)
@@ -27,7 +109,7 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
     end)
   end
 
-  test "search finds writable groups and returning to your profile clears group context" do
+  test "a chosen group survives minimising, and returning to your profile clears it" do
     account = fake_account!()
     user = fake_user!(account)
 
@@ -39,6 +121,7 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
         participation: "group_members",
         default_content_visibility: "members:private"
       })
+
 
     conn(user: user, account: account)
     |> visit("/feed/local")
@@ -56,20 +139,6 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
       assert has_element?(composer, "#smart_input_container[data-draft=true]")
       open_menu(composer, "composer_audience_picker")
 
-      composer
-      |> element("#composer_audience_picker_search")
-      |> render_change(%{"search" => "no-such-audience-xyz"})
-
-      assert has_element?(
-               composer,
-               "#composer_audience_picker [role=status]",
-               "No matching joined groups"
-             )
-
-      composer
-      |> element("#composer_audience_picker_search")
-      |> render_change(%{"search" => "Needle"})
-
       assert has_element?(
                composer,
                "[data-audience-group='#{group.id}']",
@@ -80,7 +149,6 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
       composer |> element("[data-audience-group='#{group.id}']") |> render_click()
       assert has_element?(composer, "input[name=context_id][value='#{group.id}']")
       assert has_element?(composer, "[data-role=group-composer-audience]", "Group members only")
-      refute has_element?(composer, "[data-role=destination_topics]")
       # minimising and resuming keeps the group destination
       composer |> element("#minimize_composer_button") |> render_click()
       composer |> element("#composer_draft_bar") |> render_click()
@@ -126,6 +194,8 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
     user = fake_user!(account)
     {:ok, circle} = Bonfire.Boundaries.Circles.create(user, "Close friends")
     {:ok, other} = Bonfire.Boundaries.Circles.create(user, "Team")
+    # with the presets, enough choices for the search field
+    for n <- 1..6, do: {:ok, _} = Bonfire.Boundaries.Circles.create(user, "Filler #{n}")
     {:ok, foreign} = Bonfire.Boundaries.Circles.create(fake_user!(), "Someone else's circle")
 
     conn(user: user, account: account)
@@ -149,6 +219,21 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
 
       assert has_element?(composer, "[data-audience-circle='#{circle.id}']")
       refute has_element?(composer, "[data-audience-circle='#{other.id}']")
+
+      composer
+      |> element("#composer_visibility_picker_search")
+      |> render_change(%{"search" => "zzz"})
+
+      assert has_element?(
+               composer,
+               "#composer_visibility_picker [role=status]",
+               "No matching audiences"
+             )
+
+      composer
+      |> element("#composer_visibility_picker_search")
+      |> render_change(%{"search" => "Close"})
+
       composer |> element("[data-audience-circle='#{circle.id}']") |> render_click()
       assert has_element?(composer, "input[name='to_boundaries[]'][value=private]")
       assert has_element?(composer, "input[name='to_circles[#{circle.id}]'][value=participate]")
@@ -246,7 +331,7 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
     end)
   end
 
-  test "changing groups resets the optional topic and returning to personal clears it" do
+  test "a topic of any group is one choice, and returning to personal clears it" do
     account = fake_account!()
     user = fake_user!(account)
     group = Bonfire.Classify.Simulate.fake_group!(user, %{name: "First topic collective"})
@@ -270,31 +355,29 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
       composer = composer_view(view)
       open_menu(composer, "composer_audience_picker")
       composer |> element("[data-audience-group='#{group.id}']") |> render_click()
-      assert has_element?(composer, "[data-role=post_in_whole_group][aria-pressed=true]")
+      assert has_element?(composer, "[data-audience-group='#{group.id}'][aria-pressed=true]")
       composer |> element("[data-audience-topic='#{topic.id}']") |> render_click()
       assert has_element?(composer, "input[name=context_id][value='#{topic.id}']")
       assert has_element?(composer, "#composer_audience_picker_trigger", "First topic collective")
+      # one tick: the topic's, not its group's too
+      assert has_element?(composer, "[data-audience-topic='#{topic.id}'][aria-pressed=true]")
+      refute has_element?(composer, "[data-audience-group][aria-pressed=true]")
 
-      composer |> element("[data-audience-group='#{other_group.id}']") |> render_click()
-      assert has_element?(composer, "input[name=context_id][value='#{other_group.id}']")
-      assert has_element?(composer, "[data-role=post_in_whole_group][aria-pressed=true]")
-      refute has_element?(composer, "[data-audience-topic='#{topic.id}']")
-
-      composer
-      |> element("[data-audience-topic='#{other_topic.id}']")
-      |> render_click()
-
+      composer |> element("[data-audience-topic='#{other_topic.id}']") |> render_click()
       assert has_element?(composer, "input[name=context_id][value='#{other_topic.id}']")
+      assert has_element?(composer, "#composer_audience_picker_trigger", "Second topic collective")
+      assert has_element?(composer, "#composer_audience_picker_trigger", "Planning")
+      refute has_element?(composer, "[data-audience-topic='#{topic.id}'][aria-pressed=true]")
 
       composer |> element("[data-role=post_in_profile]") |> render_click()
-      refute has_element?(composer, "[data-role=destination_topics]")
+      refute has_element?(composer, "[data-audience-topic][aria-pressed=true]")
       refute has_element?(composer, "input[name=context_id][value='#{other_topic.id}']")
       assert has_element?(composer, "#composer_audience_picker_trigger", "Your profile")
       render(view)
     end)
   end
 
-  test "only joined writable groups appear, including when searching" do
+  test "only joined groups where I can post are listed" do
     account = fake_account!()
     user = fake_user!(account)
     owner = fake_user!()
@@ -329,30 +412,11 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
       assert has_element?(composer, "[data-audience-group='#{joined.id}']")
       refute has_element?(composer, "[data-audience-group='#{unjoined.id}']")
       refute has_element?(composer, "[data-audience-group='#{readonly.id}']")
-
-      composer
-      |> element("#composer_audience_picker_search")
-      |> render_change(%{"search" => "Picker"})
-
-      assert has_element?(composer, "[data-audience-group='#{joined.id}']")
-      refute has_element?(composer, "[data-audience-group='#{unjoined.id}']")
-      refute has_element?(composer, "[data-audience-group='#{readonly.id}']")
-
-      composer
-      |> element("#composer_audience_picker_search")
-      |> render_change(%{"search" => "unjoined"})
-
-      assert has_element?(
-               composer,
-               "#composer_audience_picker [role=status]",
-               "No matching joined groups"
-             )
-
       render(view)
     end)
   end
 
-  test "groups without posting permission are neither offered nor selectable by a forged event" do
+  test "a group where I can't post is refused when a forged event asks for it" do
     account = fake_account!()
     user = fake_user!(account)
     owner = fake_user!()
@@ -366,22 +430,284 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
         default_content_visibility: "members:private"
       })
 
+
     conn(user: user, account: account)
     |> visit("/feed/local")
     |> PhoenixTest.unwrap(fn view ->
       composer = composer_view(view)
-
-      composer
-      |> element("#composer_audience_picker_search")
-      |> render_change(%{"search" => "Restricted needle"})
-
-      refute has_element?(composer, "[data-audience-group='#{group.id}']")
 
       render_click(composer, "Bonfire.UI.Common.SmartInput:select_audience_group", %{
         "id" => group.id
       })
 
       refute has_element?(composer, "input[name=context_id][value='#{group.id}']")
+      render(view)
+    end)
+  end
+
+  test "an arrow shows a group's topics, and the chosen group's are open from the start" do
+    account = fake_account!()
+    user = fake_user!(account)
+    chosen = Bonfire.Classify.Simulate.fake_group!(user, %{name: "Chosen collective"})
+    other = Bonfire.Classify.Simulate.fake_group!(user, %{name: "Other collective"})
+    plain = Bonfire.Classify.Simulate.fake_group!(user, %{name: "No topics collective"})
+
+    for group <- [chosen, other],
+        do:
+          Bonfire.Classify.Simulate.fake_category!(user, group, %{
+            type: :topic,
+            name: "Planning"
+          })
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      composer |> element("[data-audience-group='#{chosen.id}']") |> render_click()
+
+      assert has_element?(composer, "[data-group-topics='#{chosen.id}'][aria-expanded=true]")
+      assert has_element?(composer, "[data-group-topics='#{other.id}'][aria-expanded=false]")
+      # opening a group's topics is not a choice, so it leaves the menu open
+      assert has_element?(composer, "[data-group-topics='#{other.id}'][data-keep-open]")
+      assert has_element?(composer, "[data-audience-group='#{plain.id}']")
+      refute has_element?(composer, "[data-group-topics='#{plain.id}']")
+      render(view)
+    end)
+  end
+
+  test "a topic of another group starts from that group's default audience, and going back to the whole group keeps the one I chose" do
+    account = fake_account!()
+    user = fake_user!(account)
+    open_group = Bonfire.Classify.Simulate.fake_group!(user, %{name: "Open collective"})
+
+    private =
+      Bonfire.Classify.Simulate.fake_group!(user, %{
+        name: "Members collective",
+        membership: "on_request",
+        visibility: "nonfederated:preview",
+        participation: "group_members",
+        default_content_visibility: "members:private"
+      })
+
+    topic =
+      Bonfire.Classify.Simulate.fake_category!(user, private, %{type: :topic, name: "Planning"})
+
+    audience = &"input[name='to_boundaries[]'][value='#{&1}']"
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      composer |> element("[data-audience-group='#{open_group.id}']") |> render_click()
+      composer |> element("[data-audience-topic='#{topic.id}']") |> render_click()
+      assert has_element?(composer, "input[name=context_id][value='#{topic.id}']")
+      assert has_element?(composer, audience.("members:private"))
+
+      # who can see it is written out in a topic too
+      assert has_element?(composer, "[data-role=group-composer-audience]", "Group members only")
+
+      composer |> element("[data-group-audience=moderators]") |> render_click()
+      composer |> element("[data-audience-group='#{private.id}']") |> render_click()
+      assert has_element?(composer, "input[name=context_id][value='#{private.id}']")
+      assert has_element?(composer, audience.("moderators"))
+      render(view)
+    end)
+  end
+
+  test "scrolling to the end of the list loads the next groups" do
+    account = fake_account!()
+    user = fake_user!(account)
+
+    groups =
+      for n <- 1..21, do: Bonfire.Classify.Simulate.fake_group!(user, %{name: "Collective #{n}"})
+
+    row = &"[data-audience-group='#{id(&1)}']"
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      assert Enum.count(groups, &has_element?(composer, row.(&1))) == 20
+      # however long, this list has no search
+      refute has_element?(composer, "#composer_audience_picker_search")
+
+      composer |> element("#composer_audience_picker [data-id=load_more]") |> render_click()
+      assert Enum.all?(groups, &has_element?(composer, row.(&1)))
+      refute has_element?(composer, "#composer_audience_picker [data-id=load_more]")
+      render(view)
+    end)
+  end
+
+  test "the group I'm posting in is listed even when I haven't joined it" do
+    account = fake_account!()
+    user = fake_user!(account)
+
+    group =
+      Bonfire.Classify.Simulate.fake_group!(fake_user!(), %{
+        name: "Open door collective",
+        membership: "open",
+        visibility: "global",
+        participation: "anyone"
+      })
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+
+      render_click(composer, "Bonfire.UI.Common.SmartInput:select_audience_group", %{
+        "id" => group.id
+      })
+
+      open_menu(composer, "composer_audience_picker")
+      assert has_element?(composer, "[data-audience-group='#{group.id}'][aria-pressed=true]")
+      render(view)
+    end)
+  end
+
+  test "a topic of a group where I can't post is refused" do
+    account = fake_account!()
+    user = fake_user!(account)
+    owner = fake_user!()
+
+    group =
+      Bonfire.Classify.Simulate.fake_group!(owner, %{
+        name: "Announcements",
+        membership: "open",
+        visibility: "global",
+        participation: "moderators"
+      })
+
+    topic =
+      Bonfire.Classify.Simulate.fake_category!(owner, group, %{type: :topic, name: "News"})
+
+    {:ok, _} = Bonfire.Classify.Categories.join_group(user, group)
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+
+      render_click(composer, "Bonfire.UI.Common.SmartInput:select_audience_group", %{
+        "id" => topic.id
+      })
+
+      refute has_element?(composer, "input[name=context_id][value='#{topic.id}']")
+      render(view)
+    end)
+  end
+
+  test "a topic stricter than its group is neither listed nor accepted, in the chosen group too" do
+    account = fake_account!()
+    user = fake_user!(account)
+    owner = fake_user!()
+
+    group =
+      Bonfire.Classify.Simulate.fake_group!(owner, %{
+        name: "Opened up collective",
+        membership: "open",
+        visibility: "global",
+        participation: "moderators"
+      })
+
+    strict =
+      Bonfire.Classify.Simulate.fake_category!(owner, group, %{type: :topic, name: "News"})
+
+    # opening the group leaves the topics it already has as they were
+    :ok =
+      Bonfire.Classify.Boundaries.apply_changes(group, owner, %{dims: %{participation: "anyone"}})
+
+    open = Bonfire.Classify.Simulate.fake_category!(owner, group, %{type: :topic, name: "Chat"})
+    {:ok, _} = Bonfire.Classify.Categories.join_group(user, group)
+
+    assert Bonfire.Boundaries.can?(user, :see, strict)
+    refute Bonfire.Boundaries.can?(user, :create, strict)
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      composer |> element("[data-audience-group='#{group.id}']") |> render_click()
+      assert has_element?(composer, "[data-audience-topic='#{open.id}']")
+      refute has_element?(composer, "[data-audience-topic='#{strict.id}']")
+
+      render_click(composer, "Bonfire.UI.Common.SmartInput:select_audience_group", %{
+        "id" => strict.id
+      })
+
+      assert has_element?(composer, "input[name=context_id][value='#{group.id}']")
+      render(view)
+    end)
+  end
+
+  test "a topic beyond the ones loaded with the group keeps the audience I chose" do
+    account = fake_account!()
+    user = fake_user!(account)
+    group = Bonfire.Classify.Simulate.fake_group!(user, %{name: "Large collective"})
+
+    # one more than a page in tests (`pagination_hard_max_limit`), where the composer's 50 is capped
+    topics =
+      for n <- 1..21,
+          do:
+            Bonfire.Classify.Simulate.fake_category!(user, group, %{
+              type: :topic,
+              name: "Topic #{n}"
+            })
+
+    %{edges: loaded} =
+      Bonfire.Classify.Categories.list_tree(
+        [:default, parent_category: group.id, type: :topic, tree_max_depth: 1],
+        current_user: user,
+        pagination: %{limit: 50}
+      )
+
+    assert [beyond] = Enum.map(topics, &id/1) -- Enum.map(loaded, &id/1)
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      composer |> element("[data-audience-group='#{group.id}']") |> render_click()
+      composer |> element("[data-group-audience=moderators]") |> render_click()
+      composer |> element("[data-audience-topic='#{beyond}']") |> render_click()
+
+      assert has_element?(composer, "input[name=context_id][value='#{beyond}']")
+      assert has_element?(composer, "input[name='to_boundaries[]'][value=moderators]")
+      render(view)
+    end)
+  end
+
+  test "a group joined or left since the last opening is up to date at the next one" do
+    account = fake_account!()
+    user = fake_user!(account)
+    attrs = %{membership: "open", visibility: "global", participation: "anyone"}
+
+    [left, joined] =
+      for name <- ["Left collective", "Joined collective"],
+          do:
+            Bonfire.Classify.Simulate.fake_group!(fake_user!(), Map.put(attrs, :name, name))
+
+    {:ok, _} = Bonfire.Classify.Categories.join_group(user, left)
+
+    conn(user: user, account: account)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+      assert has_element?(composer, "[data-audience-group='#{left.id}']")
+      refute has_element?(composer, "[data-audience-group='#{joined.id}']")
+
+      {:ok, _} = Bonfire.Classify.Categories.join_group(user, joined)
+      Bonfire.Classify.Categories.leave_group(user, left)
+
+      open_menu(composer, "composer_audience_picker")
+      refute has_element?(composer, "[data-audience-group='#{left.id}']")
+      assert has_element?(composer, "[data-audience-group='#{joined.id}']")
       render(view)
     end)
   end

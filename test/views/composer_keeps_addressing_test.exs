@@ -96,6 +96,39 @@ defmodule Bonfire.UI.Groups.ComposerKeepsAddressingTest do
       assert addressing(reconnect(conn, path, composer.view)) == before
     end
 
+    test "a post with a content warning still has it, and is still marked sensitive", %{
+      conn: conn
+    } do
+      composer = open_page(conn, "/feed/local")
+      composer.view |> element("#sensitive_btn button") |> render_click()
+      assert form_params(composer.view)["sensitive"] == "true"
+
+      assert_content_warning_on(reconnect(conn, "/feed/local", composer.view))
+    end
+
+    test "a reply keeps the content warning it took from the post, unless I removed it", %{
+      conn: conn
+    } do
+      {:ok, post} =
+        Bonfire.Posts.publish(
+          current_user: fake_user!(),
+          post_attrs: %{post_content: %{html_body: "original post", summary: "spoiler"}},
+          boundary: "public"
+        )
+
+      path = "/post/#{id(post)}"
+      composer = open_reply(conn, path, post)
+      refute has_element?(composer.view, "#smart_input_summary.hidden")
+      held = form_params(composer.view)
+
+      kept = put_in(held, ["post", Access.key("post_content", %{})], %{"summary" => "spoiler"})
+      refute has_element?(send_recovery(conn, path, kept), "#smart_input_summary.hidden")
+
+      removed = put_in(held, ["post", Access.key("post_content", %{})], %{"summary" => ""})
+      removed = Map.put(removed, "sensitive", "false")
+      assert has_element?(send_recovery(conn, path, removed), "#smart_input_summary.hidden")
+    end
+
     test "a quote still quotes the same post", %{conn: conn, me: me} do
       post = public_post(me)
       composer = open_page(conn, "/post/#{id(post)}")
@@ -417,6 +450,11 @@ defmodule Bonfire.UI.Groups.ComposerKeepsAddressingTest do
 
     composer |> with_target(target) |> render_change(event, params)
     composer
+  end
+
+  defp assert_content_warning_on(composer) do
+    assert form_params(composer)["sensitive"] == "true"
+    refute has_element?(composer, "#smart_input_summary.hidden")
   end
 
   # without `mentions`: the group's own tag, which only notifies, comes and goes as the host view renders

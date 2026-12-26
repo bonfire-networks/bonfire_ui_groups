@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Groups.GroupIconTest do
-  @moduledoc "The icon and colour a group or topic has picked show on its tile in the groups directory (where an uploaded image comes first), in the sidebar (where the picked icon comes first, then the uploaded image) and a group or topic with none keeps its letter tile."
+  @moduledoc "The icon and colour a group or topic has picked show on its tile in the groups directory (where an uploaded image comes first), in the sidebar (where the picked icon comes first, then the uploaded image, as in the composer's group menu) and a group or topic with none keeps its letter tile."
   use Bonfire.UI.Groups.ConnCase, async: false
   @moduletag :ui
 
@@ -148,6 +148,53 @@ defmodule Bonfire.UI.Groups.GroupIconTest do
     |> refute_has("#{row_of(image_only)} [data-role=group_tile]")
     |> assert_has("#{row_of(neither)} [data-role=group_tile]", text: "N")
     |> refute_has("#{row_of(neither)} [data-role=sidebar_group_image]")
+  end
+
+  @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
+  test "the composer's group menu shows the same pictures as the sidebar, and a sensitive group's letter",
+       context do
+    both = with_image(context, context.picked)
+    image_only = with_image(context, context.plain)
+
+    sensitive =
+      Simulate.fake_group!(context.owner, %{
+        name: "Sensitive tile",
+        membership: "open",
+        visibility: "global",
+        sensitive: "true"
+      })
+
+    {:ok, _} = Categories.join_and_follow_group(context.member, sensitive)
+    sensitive = with_image(context, sensitive)
+
+    row = &"[data-audience-group='#{id(&1)}']"
+
+    as_member(context)
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      open_menu(composer, "composer_audience_picker")
+
+      assert has_element?(
+               composer,
+               "#{row.(both)} [data-role=group_tile][data-icon='#{@icon}'].topic-teal"
+             )
+
+      refute has_element?(composer, "#{row.(both)} img")
+      assert has_element?(composer, "#{row.(image_only)} img[src]")
+      assert has_element?(composer, "#{row.(sensitive)} [data-role=group_tile]", "S")
+      refute has_element?(composer, "#{row.(sensitive)} img")
+      render(view)
+    end)
+  end
+
+  @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
+  test "a member's groups are listed with their images loaded, so a list of them doesn't query for each",
+       context do
+    group = with_image(context, context.plain)
+    %{edges: groups} = Categories.list_joined_groups(context.member)
+
+    assert %{profile: %{icon: %{id: _}}} = Enum.find(groups, &(id(&1) == id(group)))
   end
 
   @tag Bonfire.Common.RuntimeConfig.skip_in_ci()
