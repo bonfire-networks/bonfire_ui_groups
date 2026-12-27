@@ -122,7 +122,6 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
         default_content_visibility: "members:private"
       })
 
-
     conn(user: user, account: account)
     |> visit("/feed/local")
     |> PhoenixTest.unwrap(fn view ->
@@ -365,7 +364,13 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
 
       composer |> element("[data-audience-topic='#{other_topic.id}']") |> render_click()
       assert has_element?(composer, "input[name=context_id][value='#{other_topic.id}']")
-      assert has_element?(composer, "#composer_audience_picker_trigger", "Second topic collective")
+
+      assert has_element?(
+               composer,
+               "#composer_audience_picker_trigger",
+               "Second topic collective"
+             )
+
       assert has_element?(composer, "#composer_audience_picker_trigger", "Planning")
       refute has_element?(composer, "[data-audience-topic='#{topic.id}'][aria-pressed=true]")
 
@@ -429,7 +434,6 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
         participation: "group_members",
         default_content_visibility: "members:private"
       })
-
 
     conn(user: user, account: account)
     |> visit("/feed/local")
@@ -689,8 +693,7 @@ defmodule Bonfire.UI.Groups.ComposerAudiencePickerTest do
 
     [left, joined] =
       for name <- ["Left collective", "Joined collective"],
-          do:
-            Bonfire.Classify.Simulate.fake_group!(fake_user!(), Map.put(attrs, :name, name))
+          do: Bonfire.Classify.Simulate.fake_group!(fake_user!(), Map.put(attrs, :name, name))
 
     {:ok, _} = Bonfire.Classify.Categories.join_group(user, left)
 
