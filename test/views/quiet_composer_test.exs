@@ -312,6 +312,30 @@ defmodule Bonfire.UI.Groups.QuietComposerTest do
     refute html =~ "bar_composer_type_menu"
   end
 
+  test "the editor follows the post type when switched between article and post", %{conn: conn} do
+    conn
+    |> visit("/feed/local")
+    |> PhoenixTest.unwrap(fn view ->
+      composer = composer_view(view)
+      article_editor = "#editor_milkdown_container[data-object-type=article]"
+
+      assert has_element?(composer, "#editor_milkdown_container")
+      refute has_element?(composer, article_editor)
+
+      render_click(composer, "Bonfire.UI.Common.SmartInput:select_smart_input", %{
+        "opts" => Jason.encode!(%{create_object_type: :article, open: true})
+      })
+
+      assert has_element?(composer, article_editor)
+
+      composer |> element("#composer_type_menu_panel button", "Post") |> render_click()
+
+      assert has_element?(composer, "#editor_milkdown_container")
+      refute has_element?(composer, article_editor)
+      render(view)
+    end)
+  end
+
   test "articles show only the title by default and offer the summary from the more menu", %{
     conn: conn
   } do
