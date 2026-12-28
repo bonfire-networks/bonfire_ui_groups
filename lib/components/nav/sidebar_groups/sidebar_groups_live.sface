@@ -57,7 +57,7 @@
             </LinkLive>
           </div>
         {#else}
-          <ul class="menu p-0 w-full gap-0.5">
+          <ul class="menu p-0 w-full gap-1">
             {!-- the rows are patch links with the plain path, so they need no entry page. Replaced: group_return_to={@group_return_to} --}
             <Bonfire.UI.Groups.SidebarGroupLive
               :for={{category, children} <- rows}

@@ -43,7 +43,7 @@ defmodule Bonfire.UI.Groups.PresetVisualsTest do
 
       {:ok, _view, html} = live(conn(user: me, account: account), "/groups")
 
-      # the tile only renders on the no-avatar branch; privacy is shown as a lock after the name
+      # the tile only renders on the no-avatar branch; privacy is shown as a lock on the tile's corner
       assert html =~ "data-role=\"group_tile\""
       assert html =~ "data-role=\"group_private\""
     end
