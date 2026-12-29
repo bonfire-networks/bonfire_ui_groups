@@ -50,15 +50,7 @@
                 @topics != []
             ]}>
               {!-- a group marked sensitive gets its generated tile, not its icon: too small to blur and reveal.
-               Avatars are 36px on every screen; on touch they are circles, so the picture carries the row and the label can stay regular weight. The pin, caret and menu buttons sit 2px down (`top-0.5`) to stay centred beside them --}
-              {!-- the old image-only version, before the picked icon (replaced by the branch below):
-          {#case if(Bonfire.Classify.Categories.sensitive?(@category), do: "/images/avatar.png", else: Media.avatar_url(@category))}
-            {#match "/images/avatar.png"}
-              <Bonfire.UI.Common.NavTileLive object={@category} name={@group_name} class="..." />
-            {#match url}
-              <div class="size-6 rounded-[5px] ... bg-cover" style={"background-image: url('#{URI.encode(url)}');"} aria-hidden="true" />
-          {/case}
-          --}
+               Avatars are 36px on every screen; on touch they are circles, so the picture carries the row and the label can stay regular weight. The buttons' `top-0.5` centres them beside it --}
               {!-- the picked icon in its colour first, then the uploaded image (preloaded with the sidebar's groups), else the initial; a sensitive group's image never shows --}
               {#case if(
                   Bonfire.Classify.Categories.sensitive?(@category) or
@@ -81,7 +73,7 @@
                   />
               {/case}
             </span>
-            {!-- on the avatar's corner, on the sidebar's own background so it reads on any picture, and so a long name keeps the whole row; outside the part that fades and above the caret, so it shows on hover too, but leaves the caret its clicks --}
+            {!-- outside the span that fades and above the caret, so it stays on hover; with topics, clicks pass through to the caret --}
             <span
               :if={@preset_icon == "ph:lock-duotone"}
               data-role="group_private"
