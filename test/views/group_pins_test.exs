@@ -6,7 +6,7 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
   alias Bonfire.Classify.Categories
   alias Bonfire.Classify.Simulate
   alias Bonfire.Social.Pins
-  import Bonfire.Posts.Fake, only: [fake_comment!: 2]
+  import Bonfire.Posts.Fake, only: [fake_comment!: 2, fake_post!: 3]
 
   setup do
     Process.put(:federating, false)
@@ -155,7 +155,7 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
       |> assert_has("[data-role=pinned_card] [data-role=discussion_preview_actions]")
     end
 
-    test "the card shows who else is in the thread", ctx do
+    test "the card shows who replied last", ctx do
       replier = fake_user!(fake_account!())
 
       fake_comment!(replier, ctx.post)
@@ -164,7 +164,9 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
 
       as_member(ctx)
       |> visit(group_path(ctx.group))
-      |> assert_has("[data-role=pinned_card] [data-role=thread_participants]")
+      |> assert_has("[data-role=pinned_card] [data-role=last_reply]",
+        text: replier.profile.name
+      )
     end
 
     test "a group's pins stay a carousel when the instance Spotlight is set to one under the other",
@@ -221,20 +223,59 @@ defmodule Bonfire.UI.Groups.GroupPinsTest do
     end
   end
 
-  # the group feed's cards are the same Top discussions preview, so they get the same facepile
   describe "the group feed" do
-    # "who else": the post's author shows on the card itself, as in the spotlight's facepile
-    test "a post's facepile leaves out its author", ctx do
+    test "a post says who replied last, its author included, and nothing before a reply", ctx do
       replier = fake_user!(fake_account!())
-
-      fake_comment!(replier, ctx.post)
-
-      facepile = "article[data-object_id='#{id(ctx.post)}'] [data-role=thread_participants]"
+      card = "article[data-object_id='#{id(ctx.post)}']"
 
       as_member(ctx)
       |> visit(group_path(ctx.group))
-      |> assert_has(~s(#{facepile}[title*="#{replier.profile.name}"]))
-      |> refute_has(~s(#{facepile}[title*="#{ctx.member.profile.name}"]))
+      |> assert_has("#{card} [data-role=discussion_preview_actions]")
+      |> refute_has("#{card} [data-role=last_reply]")
+
+      fake_comment!(replier, ctx.post)
+
+      as_member(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has("#{card} [data-role=last_reply]", text: replier.profile.name)
+
+      fake_comment!(ctx.member, ctx.post)
+
+      as_member(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has("#{card} [data-role=last_reply]", text: ctx.member.profile.name)
+    end
+
+    # a thread started outside the group is shown by its reply
+    test "a card whose post is a reply counts its whole thread", ctx do
+      root =
+        fake_post!(ctx.member, "public", %{
+          post_content: %{html_body: "<p>Started elsewhere</p>"}
+        })
+
+      {:ok, reply} =
+        Bonfire.Posts.publish(
+          current_user: ctx.member,
+          post_attrs: %{
+            post_content: %{html_body: "<p>Shared with the group</p>"},
+            reply_to_id: id(root)
+          },
+          boundary: "public",
+          context_id: id(ctx.group),
+          to_circles: [id(ctx.group)],
+          mentions: [id(ctx.group)]
+        )
+
+      # beside the card's post, not under it
+      replier = fake_user!(fake_account!())
+      fake_comment!(replier, root)
+
+      card = "article[data-object_id='#{id(reply)}']"
+
+      as_member(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has("#{card} [data-role=last_reply]", text: replier.profile.name)
+      |> assert_has("#{card} [data-role=reply_count]", text: "2 replies")
     end
   end
 

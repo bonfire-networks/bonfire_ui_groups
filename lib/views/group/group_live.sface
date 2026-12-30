@@ -89,7 +89,7 @@
           <div
             data-role="group-header-block"
             class={
-              "border-b-(length:--divider-width) border-divider":
+              "pb-2 border-b-(length:--divider-width) border-divider":
                 @frame_group && not group_settings?(@type, @selected_tab) &&
                   not discussions_tabs?(assigns, current_user_id(@__context__))
             }
