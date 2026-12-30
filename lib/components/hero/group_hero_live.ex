@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Groups.GroupHeroLive do
   @moduledoc """
-  The group page header: banner, avatar with the actions beside it, name, address, description, then a line with the member count, the viewer's membership and New topic (in the topic row instead once there are topics). Folded behind a toggle for a member who turned on `compact?/2`'s setting, whose actions stay on the member line so folding doesn't hide them. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
+  The group page header: banner, avatar with the actions beside it, name, address, description (on wide screens it is in `Bonfire.UI.Groups.WidgetGroupLive` instead), then a line with the member count, the viewer's membership and New topic (in the topic row instead once there are topics). Folded behind a toggle for a member who turned on `compact?/2`'s setting, whose actions stay on the member line so folding doesn't hide them. Only the actions depend on the viewer: Join (or Pending) and follow for visitors; their membership as a status, the bell and ⋯ (follow, leave) for members. The page header above stays as the sticky bar, so back and the sidebar toggle live there.
 
   The banner shows at its stored 3:1 ratio (`Bonfire.Files.BannerUploader`). Which actions show is the viewer's membership (`my_membership`, from `Bonfire.Classify.LiveHandler`), not `view_mode`: a non-member of an open public group can read everything and still needs Join.
   """
@@ -17,7 +17,7 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc "`true`, `:requested` or `false`, see `Bonfire.Classify.Categories.my_membership_states/2`."
   prop my_membership, :any, default: false
 
-  @doc "Unused: every viewer gets the full hero. Kept because `Bonfire.UI.Topics.TopicAccessGateLive` (not a path dep) still passes `:preview`."
+  @doc "With `:preview` the description stays in the header on wide screens too, as the page has no group widget to show it. Everything else is the same for every viewer."
   prop view_mode, :atom, default: :full
 
   @doc "Show the actions (Join, follow, the member's menu). Off where the page offers them itself, eg. inside `Bonfire.UI.Topics.TopicAccessGateLive`."

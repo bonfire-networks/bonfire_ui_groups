@@ -2,6 +2,18 @@
   <div data-id="group_widget" class="flex flex-col divide-hair divide-divider text-sm">
     <section class="pb-3">
       <h3 class="mb-2 type-overline text-subtle">{l("About")}</h3>
+      {!-- only where the rail is always open: in the drawer it would repeat the header's (`GroupHeroLive`). Not for a standalone topic, whose own header shows it at every width --}
+      {#case e(@group, :type, nil) == :group && e(@group, :profile, :summary, nil)}
+        {#match summary when summary in [nil, false, ""]}
+        {#match summary}
+          <div data-role="group-widget-summary" class="mb-3 hidden xl:block">
+            <Bonfire.UI.Common.TruncatableLive
+              id={"group-widget-summary-#{id(@group)}"}
+              html={rich(summary)}
+              class="prose prose-sm max-w-none [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
+            />
+          </div>
+      {/case}
       <ul class="flex flex-col gap-2">
         <li :if={@parent} data-role="group-widget-parent" class="flex items-center gap-2.5">
           <#Icon iconify="ph:arrow-bend-up-left" class="size-4 shrink-0 text-muted" />

@@ -60,7 +60,9 @@ defmodule Bonfire.UI.Groups.GroupPreviewHeaderTest do
     |> assert_has("#{@hero}[data-variant=visitor] [data-role=group-hero-actions]", text: "Join")
     |> assert_has("#group_access_gate", text: "You don't have access to this group's contents.")
     |> assert_has("#{@hero} [data-role=group-hero-banner]")
-    |> assert_has("#{@hero}", text: @summary)
+    |> assert_has("#{@hero} [data-role=group-hero-summary]", text: @summary)
+    # there is no widget to show it instead, so the header keeps it on wide screens
+    |> refute_has("[data-role=group-hero-summary].xl\\:hidden")
     |> refute_has("[data-id=group_widget]")
   end
 

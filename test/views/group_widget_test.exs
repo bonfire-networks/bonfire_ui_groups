@@ -71,6 +71,27 @@ defmodule Bonfire.UI.Groups.GroupWidgetTest do
   end
 
   describe "About" do
+    test "shows the group's description on wide screens, where the header hides it", ctx do
+      summary = "Early runs in the hills, any pace"
+
+      {:ok, _} =
+        Categories.update(ctx.creator, ctx.group, %{profile: %{summary: summary}})
+
+      as_creator(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has("#{@widget} [data-role=group-widget-summary].hidden.xl\\:block", text: summary)
+      |> assert_has("[data-id=group_hero] [data-role=group-hero-summary].xl\\:hidden",
+        text: summary
+      )
+    end
+
+    test "has no description block for a group without one", ctx do
+      as_creator(ctx)
+      |> visit(group_path(ctx.group))
+      |> assert_has(@widget)
+      |> refute_has("[data-role=group-widget-summary]")
+    end
+
     test "holds the access details, which leave the header", ctx do
       session =
         as_creator(ctx)

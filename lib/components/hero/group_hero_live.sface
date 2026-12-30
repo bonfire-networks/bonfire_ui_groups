@@ -106,11 +106,14 @@
           {#case e(@group, :profile, :summary, nil)}
             {#match nil}
             {#match summary}
-              <Bonfire.UI.Common.TruncatableLive
-                id={"group-hero-summary-#{id(@group)}"}
-                html={rich(summary)}
-                class="mt-2.5 prose !text-[0.9375rem] max-w-none [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
-              />
+              {!-- from `xl` up the right rail is always open and its widget shows the description (`WidgetGroupLive`), leaving the room to the posts; a viewer who can only preview the group has no widget --}
+              <div data-role="group-hero-summary" class={"xl:hidden": @view_mode != :preview}>
+                <Bonfire.UI.Common.TruncatableLive
+                  id={"group-hero-summary-#{id(@group)}"}
+                  html={rich(summary)}
+                  class="mt-2.5 prose !text-[0.9375rem] max-w-none [&>p:first-child]:mt-0 [&>p:last-child]:mb-0"
+                />
+              </div>
           {/case}
         </div>
         <Bonfire.UI.Groups.GroupHeroActionsLive
