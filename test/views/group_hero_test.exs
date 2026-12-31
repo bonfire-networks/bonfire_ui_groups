@@ -596,4 +596,60 @@ defmodule Bonfire.UI.Groups.GroupHeroTest do
       |> assert_has("#{@hero} [data-role=group-hero-members]", text: "2 members")
     end
   end
+
+  describe "Share QR code in the ⋯ menu" do
+    test "opens a window with the code of the group's link", %{group: group} do
+      {_user, conn} = signed_in()
+
+      conn
+      |> visit(group_path(group))
+      |> wait_async()
+      |> assert_has("#{@hero} a[phx-hook=Copy]", text: "Copy link")
+      |> click_button("#{@hero} [data-role=qr_link]", "Share QR code")
+      |> assert_has(qr_image(group, "ph:users-three-fill"))
+      |> refute_has("[data-role=qr_closed_note]")
+    end
+
+    test "has the icon the group picked in the middle of the code", %{
+      group: group,
+      creator: creator
+    } do
+      {:ok, _} =
+        Bonfire.Classify.Appearance.set_icon(group, "ph:music-notes-fill", current_user: creator)
+
+      {_user, conn} = signed_in()
+
+      conn
+      |> visit(group_path(group))
+      |> wait_async()
+      |> click_button("#{@hero} [data-role=qr_link]", "Share QR code")
+      |> assert_has(qr_image(group, "ph:music-notes-fill"))
+    end
+
+    defp qr_image(group, icon) do
+      src =
+        Bonfire.UI.Common.QRCodeController.path(Bonfire.Common.URIs.canonical_url(group), icon)
+
+      "[data-role=qr_code] img[src='#{src}']"
+    end
+
+    test "says that the link only opens the page, for a group that can't be freely joined", %{
+      creator: creator
+    } do
+      group =
+        Simulate.fake_group!(creator, %{
+          name: "Members only",
+          membership: "invite_only",
+          visibility: "global"
+        })
+
+      {_user, conn} = signed_in()
+
+      conn
+      |> visit(group_path(group))
+      |> wait_async()
+      |> click_button("#{@hero} [data-role=qr_link]", "Share QR code")
+      |> assert_has("[data-role=qr_closed_note]", text: "This only opens the page")
+    end
+  end
 end

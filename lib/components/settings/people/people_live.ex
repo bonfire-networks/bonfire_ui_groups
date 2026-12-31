@@ -11,8 +11,12 @@ defmodule Bonfire.UI.Groups.Settings.PeopleLive do
   data search_open?, :boolean, default: false
   data search, :string, default: ""
 
-  @doc "Whether the viewer may add members directly (`Categories.can_add_members?/2`), worked out once per group"
-  data can_add?, :boolean, default: false
+  @doc "Whether to show the Invite button: the viewer holds `:invite` on a group hosted here, worked out once per group"
+  data may_invite?, :boolean, default: false
+
+  # replaced by inviting people, who then choose to join
+  # @doc "Whether the viewer may add members directly (`Categories.can_add_members?/2`), worked out once per group"
+  # data can_add?, :boolean, default: false
   # data add_open?, :boolean, default: false
 
   @doc "Whether the viewer may ghost, silence, block or remove members of the group (`:mediate`), worked out once per group"
@@ -44,7 +48,8 @@ defmodule Bonfire.UI.Groups.Settings.PeopleLive do
           |> assign(
             people: [],
             loaded_group_id: id(socket.assigns.category),
-            can_add?: Categories.can_add_members?(current_user, socket.assigns.category),
+            # can_add?: Categories.can_add_members?(current_user, socket.assigns.category),
+            may_invite?: Categories.may_invite?(current_user, socket.assigns.category),
             may_moderate?:
               Bonfire.Boundaries.can?(current_user, :mediate, socket.assigns.category),
             roster_visibility_slug: Categories.roster_visibility_slug(socket.assigns.category),

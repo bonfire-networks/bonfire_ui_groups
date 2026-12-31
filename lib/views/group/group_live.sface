@@ -2,6 +2,12 @@
   data-id={if @type == :topic, do: "topic", else: "group"}
   data-group-id={e(@category, :id, "")}
 >
+  {!-- when opened with an invite link to the group --}
+  <StatelessComponent
+    :if={e(assigns, :invitation, nil)}
+    module={maybe_component(Bonfire.Invite.Links.Web.InvitationBoxLive, @__context__)}
+    invitation={@invitation}
+  />
   {!-- `view_mode` comes from `Bonfire.Classify.LiveHandler.mounted/3`, which picks it from the fetch that succeeded: `:full` for a visitor holding `:read`, `:preview` for one holding only `:see`, `:archived` for someone who could restore it. --}
   {!-- Group previews keep the hero, but replace the timeline with an access notice. --}
   {#case e(assigns, :view_mode, :full)}
@@ -114,6 +120,7 @@
                 membership_slug={@group_membership_slug}
                 member_count={@group_member_count}
                 pins={@group_pins}
+                may_invite={e(assigns, :may_invite_to_group?, false)}
                 subcategories={@subcategories}
                 selected_topic={if @type == :topic, do: @category}
                 can_create_topic={@can_create_topic}

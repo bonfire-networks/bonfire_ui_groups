@@ -49,6 +49,9 @@ defmodule Bonfire.UI.Groups.GroupHeroLive do
   @doc "The viewer's pin state for the ⋯ menu, see `Bonfire.UI.Groups.GroupHeroActionsLive`."
   prop pins, :map, default: %{instance: false, sidebar: false, can_pin_instance: false}
 
+  @doc "Offer Invite in the ⋯ menu (`Bonfire.Classify.Categories.may_invite?/2`), decided once by the page."
+  prop may_invite, :boolean, default: false
+
   def render(assigns) do
     banner_url = Media.banner_url(assigns.group, fallback: false)
 

@@ -11,6 +11,9 @@ defmodule Bonfire.UI.Groups.GroupHeroActionsLive do
   @doc "The viewer's pin state for the ⋯ menu: `instance`, `sidebar` and `can_pin_instance`, from `Bonfire.Classify.LiveHandler`."
   prop pins, :map, default: %{instance: false, sidebar: false, can_pin_instance: false}
 
+  @doc "Offer Invite in the ⋯ menu (`Bonfire.Classify.Categories.may_invite?/2`), decided once by the page."
+  prop may_invite, :boolean, default: false
+
   prop class, :css_class, default: "sm:ml-auto"
 
   def render(assigns) do
