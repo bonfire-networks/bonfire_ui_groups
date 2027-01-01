@@ -73,11 +73,19 @@ defmodule Bonfire.UI.Groups.RuntimeConfig do
           navigation: [
             nil: %{title: l("Group settings")},
             members: %{title: l("Members")},
-            # invites: %{title: l("Invites")},
             people: %{
               title: l("Members"),
               group: :people,
               component: Bonfire.UI.Groups.Settings.PeopleLive
+            },
+            invites: %{
+              title: l("Invite links"),
+              group: :management,
+              id: "group_settings_invites_link",
+              icon: "ph:link",
+              description: l("Invite people to the group with a link"),
+              module: Bonfire.Invite.Links.Web.InvitesLive,
+              can: {:invite, :group}
             },
             boundaries: %{
               title: l("Access & participation"),

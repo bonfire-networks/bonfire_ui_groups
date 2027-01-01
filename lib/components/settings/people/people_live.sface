@@ -54,6 +54,13 @@
         <#Icon iconify="ph:magnifying-glass" class="size-5" />
         <span class="sr-only">{l("Search members")}</span>
       </button>
+      <div :if={@may_invite?} data-role="invite_people">
+        <StatelessComponent
+          module={maybe_component(Bonfire.Invite.Links.Web.InviteButtonLive, @__context__)}
+          object={@category}
+          modal_id={deterministic_dom_id(__MODULE__, id(@category), "invite", @id)}
+        />
+      </div>
       {!-- the add search shows by default, no toggle needed
       <button
         :if={@can_add?}
@@ -69,7 +76,7 @@
         <span class="sr-only">{l("Add member")}</span>
       </button> --}
     </div>
-    {!-- adding someone directly, for a moderator of the group who also moderates the instance (`Categories.can_add_members?/2`) --}
+    {!-- replaced by the Invite button above. Was adding someone directly, for a moderator of the group who also moderates the instance (`Categories.can_add_members?/2`)
     <div :if={@can_add?} class="px-4 pb-3 sm:px-5">
       <StatefulComponent
         module={Bonfire.UI.Groups.Settings.AddPersonLive}
@@ -78,7 +85,7 @@
         role={:member}
         parent={{__MODULE__, @id}}
       />
-    </div>
+    </div> --}
     <p
       :if={@roster_visibility_slug}
       id="settings-people-audience"

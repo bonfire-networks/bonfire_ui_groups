@@ -79,7 +79,9 @@ defmodule Bonfire.UI.Groups.GroupWidgetTest do
 
       as_creator(ctx)
       |> visit(group_path(ctx.group))
-      |> assert_has("#{@widget} [data-role=group-widget-summary].hidden.xl\\:block", text: summary)
+      |> assert_has("#{@widget} [data-role=group-widget-summary].hidden.xl\\:block",
+        text: summary
+      )
       |> assert_has("[data-id=group_hero] [data-role=group-hero-summary].xl\\:hidden",
         text: summary
       )

@@ -76,6 +76,16 @@
           {...follow_button_props(@group, @variant)}
         />
       </li>
+      {!-- the same window as the Invite button in the People settings --}
+      <li :if={@may_invite} data-role="group-hero-invite">
+        <StatelessComponent
+          module={maybe_component(Bonfire.Invite.Links.Web.InviteButtonLive, @__context__)}
+          object={@group}
+          modal_id={deterministic_dom_id(__MODULE__, id(@group), "invite", "menu")}
+          button_class="flex items-center gap-3 w-full text-sm text-base-content"
+          icon_class="size-4 shrink-0 text-muted"
+        />
+      </li>
       <li :if={@permalink}>
         {!-- the shared Copy link item; the markup it replaced:
         <a
@@ -92,6 +102,15 @@
         <Bonfire.UI.Common.CopyLinkLive
           id={"group-hero-copy-url-#{id(@group)}"}
           url={Bonfire.Common.URIs.canonical_url(@group) || @permalink}
+        />
+      </li>
+      <li :if={@permalink}>
+        <Bonfire.UI.Common.QRLinkLive
+          id={"group-hero-qr-#{id(@group)}"}
+          url={Bonfire.Common.URIs.canonical_url(@group) || @permalink}
+          icon={Bonfire.UI.Common.ObjectIcon.name(@group)}
+          closed={not is_nil(@membership_slug) and
+            Bonfire.Classify.Categories.join_mode(@membership_slug) != "free"}
         />
       </li>
       {!-- a group hosted elsewhere: fetches what its origin has posted that we have not met, into the group's feed here --}

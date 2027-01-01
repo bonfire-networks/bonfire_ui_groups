@@ -123,6 +123,7 @@ defmodule Bonfire.UI.Groups.GroupSettingsOverviewTest do
   end
 
   # adding someone directly is for a moderator of the group who also moderates the instance, and only for someone on this instance (`Categories.add_member/4`)
+  @tag skip: "the Invite button replaced this search in People, see `GroupInvitePeopleTest`"
   test "an instance moderator who moderates the group adds a local user from People", %{
     conn: conn,
     owner: owner,
@@ -158,13 +159,13 @@ defmodule Bonfire.UI.Groups.GroupSettingsOverviewTest do
     assert has_element?(view, "#settings-person-#{id(candidate)}"), "shown in People"
   end
 
-  test "a group moderator who doesn't moderate the instance isn't offered Add", %{
+  test "a group moderator who doesn't moderate the instance is offered Invite, not Add", %{
     conn: conn,
     group: group
   } do
     conn
     |> visit("/&#{group.character.username}/settings")
-    |> assert_has("#group-settings-people")
+    |> assert_has("#group-settings-people [data-role=invite_people] button", text: "Invite")
     |> refute_has("#add_member_form")
   end
 
