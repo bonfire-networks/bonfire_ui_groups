@@ -12,7 +12,9 @@ defmodule Bonfire.UI.Groups.WidgetGroupsCarouselLive do
     width: :wide,
     props: [id: "guest_groups_widget", title: l("Groups", [], nil, :bonfire_ui_common)],
     settings: Bonfire.UI.Common.WidgetLayoutLive,
-    skeleton: :cards
+    skeleton: :cards,
+    description: l("The groups people can join"),
+    empty_note: l("Shows once there is a group")
   )
 
   @doc "The layout the viewer chose: `\"carousel\"`, else `\"stacked\"` (rows)."

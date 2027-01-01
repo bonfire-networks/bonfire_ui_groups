@@ -109,9 +109,10 @@ defmodule Bonfire.UI.Groups.DashboardMyGroupsFeedTest do
     |> wait_async()
     |> refute_has("[data-widget-id=feed] #feed-tab-my_groups")
     |> visit("/settings/user/dashboard")
-    # on the Feed widget's tile; by its selector, not within the tile: `within` hides the form the select belongs to
+    |> click_button("[data-role=widget_row][data-widget-id=feed] [data-role=open_modal]", "")
+    # by its selector, not within the sheet: `within` hides the form the select belongs to
     |> PhoenixTest.select(
-      "[data-widget-id=feed] [data-role=widget-edit-controls] select",
+      "[data-role=widget_options] select",
       "Feed shown on the dashboard",
       option: "My groups"
     )

@@ -16,7 +16,9 @@ defmodule Bonfire.UI.Groups.WidgetGroupUpdatesLive do
     width: :wide,
     current_user_required: true,
     props: [id: @widget_id],
-    skeleton: :feed
+    skeleton: :feed,
+    description: l("What's new in their groups"),
+    empty_note: l("Shows once groups have posts")
   )
 
   data groups, :list, default: nil
